@@ -165,6 +165,11 @@ export class World {
     } else if (!stop) {
       p.vx = p.vx < speed ? Math.min(speed, p.vx + K.AIR_ACCEL) : Math.max(speed, p.vx - K.AIR_ACCEL);
     }
+    // Flush against a wall: stand still instead of creeping into it and jittering.
+    if (p.vx > 0) {
+      const c = Math.floor((p.x + p.w) / K.TILE), top = Math.floor(p.y / K.TILE), bottom = Math.floor((p.y + p.h - 1) / K.TILE);
+      for (let r = top; r <= bottom; r++) if (this.isSolid(c, r)) { p.vx = 0; break; }
+    }
     if (p.vx > 0) p.anim += p.vx * 0.12; else p.anim = 0;
 
     // Jump

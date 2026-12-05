@@ -6,7 +6,7 @@ import { World } from './game/world.js';
 import { drawHud, drawDebug } from './game/hud.js';
 import level1_1 from './game/levels/level1_1.js';
 import * as A from './art/sprites.js';
-import { tiles, hillSprite, cloudSprite, bushSprite, castleSprite, loadTileArt } from './art/tiles.js';
+import { tiles, art, hillSprite, cloudSprite, bushSprite, castleSprite, loadTileArt } from './art/tiles.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -100,20 +100,29 @@ function renderTitle() {
     ctx.drawImage(tiles.ground(), c * K.TILE - (cam % K.TILE), 9 * K.TILE);
     ctx.drawImage(tiles.groundFill(), c * K.TILE - (cam % K.TILE), 10 * K.TILE);
   }
-  // logo
-  ctx.fillStyle = '#c84c0c'; ctx.fillRect(28, 26, 264, 56);
-  ctx.fillStyle = '#f8b800'; ctx.fillRect(30, 28, 260, 52);
-  ctx.fillStyle = '#c84c0c'; ctx.fillRect(32, 30, 256, 48);
-  drawTextShadow(ctx, 'ACCELERATION', 44, 36, '#fcfcfc', 2);
-  drawTextShadow(ctx, 'BROTHERS', 100, 56, '#f8d800', 2);
+  // logo: the name plate image when loaded, else the drawn fallback
+  if (art.title) {
+    ctx.drawImage(art.title, Math.round((K.VIEW_W - art.title.width) / 2), 6);
+  } else {
+    ctx.fillStyle = '#c84c0c'; ctx.fillRect(28, 26, 264, 56);
+    ctx.fillStyle = '#f8b800'; ctx.fillRect(30, 28, 260, 52);
+    ctx.fillStyle = '#c84c0c'; ctx.fillRect(32, 30, 256, 48);
+    drawTextShadow(ctx, 'ACCELERATION', 44, 36, '#fcfcfc', 2);
+    drawTextShadow(ctx, 'BROTHERS', 100, 56, '#f8d800', 2);
+  }
   // Chase running
-  const rows = [A.CHASE_SMALL.run1, A.CHASE_SMALL.run2, A.CHASE_SMALL.run3][Math.floor(title.anim) % 3];
-  ctx.drawImage(sprite(rows, A.PAL_CHASE), 60, 8 * K.TILE);
+  if (art.chaseSmall) {
+    const run = [art.chaseSmall.run1, art.chaseSmall.run2, art.chaseSmall.run3].filter(Boolean);
+    ctx.drawImage(run[Math.floor(title.anim) % run.length], 60, 8 * K.TILE);
+  } else {
+    const rows = [A.CHASE_SMALL.run1, A.CHASE_SMALL.run2, A.CHASE_SMALL.run3][Math.floor(title.anim) % 3];
+    ctx.drawImage(sprite(rows, A.PAL_CHASE), 60, 8 * K.TILE);
+  }
   ctx.drawImage(sprite(Math.floor(game.sceneTimer / 8) % 2 ? A.BLOB.walk1 : A.BLOB.walk2, A.PAL_BLOB), 230, 8 * K.TILE);
 
-  drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 90, '#fcfcfc');
+  drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 92, '#fcfcfc');
   if (Math.floor(game.sceneTimer / 30) % 2 === 0) {
-    drawTextCentered(ctx, input.touched ? 'TAP TO START' : 'PRESS SPACE TO START', K.VIEW_W / 2, 104, '#fcfcfc');
+    drawTextCentered(ctx, input.touched ? 'TAP TO START' : 'PRESS SPACE TO START', K.VIEW_W / 2, 106, '#fcfcfc');
   }
   drawTextCentered(ctx, 'HOLD LEFT: STOP    TAP RIGHT: JUMP', K.VIEW_W / 2, 160, '#fce8a0');
   drawTextCentered(ctx, 'KEYS: SHIFT STOP   SPACE JUMP', K.VIEW_W / 2, 168, '#fce8a0');

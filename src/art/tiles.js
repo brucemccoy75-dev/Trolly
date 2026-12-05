@@ -112,7 +112,7 @@ export const tiles = {
 // assets/tiles/ground.png: 64x16 strip: ground top, ground fill, top-left pit lip, top-right pit lip.
 // assets/tiles/blocks.png: 80x16 strip: brick, ? block frame A, ? block frame B, used block, hard block.
 // assets/tiles/pipe.png:   32x32: top row is the pipe rim (left, right tiles), bottom row is the body (left, right).
-export const art = { groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null };
+export const art = { groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null, title: null };
 // assets/sprites/chase_big.png: 24x32 frames in a row: stand, run1, run2, jump, then optional run3.
 const CHASE_BIG_FRAMES = ['stand', 'run1', 'run2', 'jump', 'run3'];
 
@@ -147,10 +147,12 @@ export async function loadTileArt(base = 'assets/tiles/') {
     tiles.used = () => used;
     tiles.hard = () => hard;
   }
-  const [chaseBig, chaseSmall, coin, castle] = await Promise.all([
+  const [chaseBig, chaseSmall, coin, castle, titlePlate] = await Promise.all([
     loadImage('assets/sprites/chase_big.png'), loadImage('assets/sprites/chase_small.png'),
-    loadImage('assets/sprites/coin.png'), loadImage('assets/sprites/castle.png'),
+    loadImage('assets/sprites/coin.png'), loadImage('assets/sprites/castle.png'), loadImage('assets/sprites/title.png'),
   ]);
+  // title.png: the name plate for the title screen, drawn centred near the top.
+  if (titlePlate) art.title = titlePlate;
   const cutFrames = (img, fw, fh) => {
     const out = [];
     for (let i = 0; (i + 1) * fw <= img.width; i++) {
