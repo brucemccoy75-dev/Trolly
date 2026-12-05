@@ -109,29 +109,47 @@ export const tiles = {
 };
 
 // ---- Image tilesets (optional, loaded at boot). Each overrides the procedural tile of the same name. ----
-// assets/tiles/ground.png: a 64x16 strip of 16x16 tiles: ground top, ground fill, top-left pit lip, top-right pit lip.
+// assets/tiles/ground.png: 64x16 strip: ground top, ground fill, top-left pit lip, top-right pit lip.
+// assets/tiles/blocks.png: 80x16 strip: brick, ? block frame A, ? block frame B, used block, hard block.
+// assets/tiles/pipe.png:   32x32: top row is the pipe rim (left, right tiles), bottom row is the body (left, right).
 export const art = { groundTopL: null, groundTopR: null };
 
-function sliceTile(img, index) {
+function sliceTile(img, col, row = 0) {
   const c = makeCanvas(TILE, TILE);
-  c.getContext('2d').drawImage(img, index * TILE, 0, TILE, TILE, 0, 0, TILE, TILE);
+  c.getContext('2d').drawImage(img, col * TILE, row * TILE, TILE, TILE, 0, 0, TILE, TILE);
   return c;
 }
 
-export function loadTileArt(url = 'assets/tiles/ground.png') {
+function loadImage(url) {
   return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => {
-      const top = sliceTile(img, 0), fill = sliceTile(img, 1);
-      tiles.ground = () => top;
-      tiles.groundFill = () => fill;
-      art.groundTopL = sliceTile(img, 2);
-      art.groundTopR = sliceTile(img, 3);
-      resolve(true);
-    };
-    img.onerror = () => resolve(false); // keep the procedural tiles
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null); // keep the procedural tiles
     img.src = url;
   });
+}
+
+export async function loadTileArt(base = 'assets/tiles/') {
+  const [ground, blocks, pipe] = await Promise.all([loadImage(base + 'ground.png'), loadImage(base + 'blocks.png'), loadImage(base + 'pipe.png')]);
+  if (ground) {
+    const top = sliceTile(ground, 0), fill = sliceTile(ground, 1);
+    tiles.ground = () => top;
+    tiles.groundFill = () => fill;
+    art.groundTopL = sliceTile(ground, 2);
+    art.groundTopR = sliceTile(ground, 3);
+  }
+  if (blocks) {
+    const brick = sliceTile(blocks, 0), qA = sliceTile(blocks, 1), qB = sliceTile(blocks, 2), used = sliceTile(blocks, 3), hard = sliceTile(blocks, 4);
+    tiles.brick = () => brick;
+    tiles.question = (frame) => (frame === 0 ? qA : qB);
+    tiles.used = () => used;
+    tiles.hard = () => hard;
+  }
+  if (pipe) {
+    const tl = sliceTile(pipe, 0, 0), tr = sliceTile(pipe, 1, 0), bl = sliceTile(pipe, 0, 1), br = sliceTile(pipe, 1, 1);
+    tiles.pipeTopL = () => tl; tiles.pipeTopR = () => tr; tiles.pipeL = () => bl; tiles.pipeR = () => br;
+  }
+  return { ground: !!ground, blocks: !!blocks, pipe: !!pipe };
 }
 
 // 80x80 castle: 5 tiles wide, 5 tall. Door is centered in the bottom two tiles.
