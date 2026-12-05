@@ -54,7 +54,7 @@ export class World {
     this.player = {
       x: px, y: 8 * K.TILE, w: 12, h: 16, vx: 0, vy: 0, prevY: 8 * K.TILE,
       onGround: true, big: false, fire: false, star: 0, iframes: 0,
-      jumpFrames: 0, anim: 0, dead: false, deadTimer: 0, fireCooldown: 0, growAnim: 0, shrinkAnim: 0,
+      jumpFrames: 0, jumpHolding: false, anim: 0, dead: false, deadTimer: 0, fireCooldown: 0, growAnim: 0, shrinkAnim: 0,
       hidden: false,
     };
     this.camX = 0;
@@ -165,11 +165,22 @@ export class World {
     if (input.consumeJumpPress() && p.onGround) {
       p.vy = -(K.JUMP_VY_BASE + K.JUMP_VY_PER_SPEED * p.vx);
       p.jumpFrames = 0;
+      p.jumpHolding = true;
       p.onGround = false;
       this.game.audio.jump();
     }
-    if (p.vy < 0 && input.jump && p.jumpFrames < K.JUMP_HOLD_FRAMES) { p.vy += K.GRAVITY_HOLD; p.jumpFrames++; }
-    else p.vy += K.GRAVITY;
+    // Variable-height jump: light gravity while JUMP is held, a cut when released early, a little hang at the apex.
+    let g;
+    if (p.vy < 0) {
+      if (p.jumpHolding && input.jump && p.jumpFrames < K.JUMP_HOLD_FRAMES) { g = K.GRAVITY_HOLD; p.jumpFrames++; }
+      else {
+        if (p.jumpHolding && p.jumpFrames < K.JUMP_HOLD_FRAMES) p.vy *= K.JUMP_CUT;
+        p.jumpHolding = false;
+        g = K.GRAVITY_RISE;
+      }
+    } else g = K.GRAVITY_FALL;
+    if (Math.abs(p.vy) < K.APEX_SPEED && !p.onGround) g *= 0.5;
+    p.vy += g;
     if (p.vy > K.MAX_FALL) p.vy = K.MAX_FALL;
 
     p.prevY = p.y;
@@ -417,6 +428,7 @@ export class World {
         p.vy = -(this.game.input.jump ? K.STOMP_BOUNCE_HELD : K.STOMP_BOUNCE);
         p.onGround = false;
         p.jumpFrames = K.JUMP_HOLD_FRAMES;
+        p.jumpHolding = false;
         this.game.addScore(K.SCORE.stomp);
         this.pops.push({ x: e.x, y: e.y, text: String(K.SCORE.stomp), t: 40 });
         au.stomp();

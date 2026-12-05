@@ -124,6 +124,7 @@ tests/             Playwright smoke tests, level validation
 - 2026-12-05: Repo to be renamed to acceleration-brothers (owner does it in GitHub settings).
 - 2026-12-05: Art: original hand-drawn pixel art for now. Sprite Fusion (paid credits) assessed as an optional polish route.
 - 2026-12-05: Rule: any obstacle must be clearable from a standstill, because Chase cannot build momentum when pressed against a wall. Standing jump raised to clear 3 tiles (JUMP_VY_BASE 5.0).
+- 2026-12-05: Jump feel: variable height by hold length with a jump cut on early release (tap about 1.2 tiles, full hold about 3.3 standing / 3.9 running), lighter fall gravity, lower terminal speed, slight apex hang.
 - 2026-12-05: Dev aid: on-screen position stamp (segment, column, x, y) shown during play; D toggles it.
 
 ## 7. Open questions

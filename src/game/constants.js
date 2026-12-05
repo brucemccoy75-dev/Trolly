@@ -4,12 +4,16 @@ export const VIEW_W = 320;          // 20 tiles
 export const VIEW_H = 176;          // 11 tiles
 export const ROWS = VIEW_H / TILE;
 
-// Player physics
-export const GRAVITY = 0.42;        // falling / after releasing JUMP
-export const GRAVITY_HOLD = 0.20;   // while rising and holding JUMP
-export const JUMP_HOLD_FRAMES = 14; // how long holding JUMP keeps gravity light
-export const MAX_FALL = 5.0;
-export const JUMP_VY_BASE = 5.0;    // vertical impulse when standing still: clears a 3-tile pipe from a standstill
+// Player physics (jump feel)
+export const GRAVITY = 0.42;        // enemies, items and projectiles
+export const GRAVITY_RISE = 0.38;   // Chase rising after the hold window or a jump cut
+export const GRAVITY_HOLD = 0.16;   // Chase rising while JUMP is held (light = floaty rise)
+export const GRAVITY_FALL = 0.30;   // Chase falling: lighter than rise so the drop does not feel heavy
+export const JUMP_HOLD_FRAMES = 18; // how long holding JUMP keeps gravity light
+export const JUMP_CUT = 0.5;        // releasing JUMP early multiplies upward speed by this: tap = short hop
+export const APEX_SPEED = 0.6;      // below this |vy| gravity is halved for a little hang at the top
+export const MAX_FALL = 3.8;
+export const JUMP_VY_BASE = 4.3;    // vertical impulse when standing still; full hold clears a 3-tile pipe
 export const JUMP_VY_PER_SPEED = 0.3; // extra impulse per px/frame of horizontal speed
 export const RUN_ACCEL = 0.15;      // how fast Chase gets back up to run speed on the ground
 export const AIR_ACCEL = 0.06;      // how fast Chase drifts toward run speed in the air (STOP released)
