@@ -113,7 +113,7 @@ export const tiles = {
 // assets/tiles/blocks.png: 80x16 strip: brick, ? block frame A, ? block frame B, used block, hard block.
 // assets/tiles/pipe.png:   32x32: top row is the pipe rim (left, right tiles), bottom row is the body (left, right).
 export const art = { groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null, title: null, enemies: null };
-// assets/sprites/chase_big.png: 24x32 frames in a row: stand, run1, run2, jump, then optional run3.
+// assets/sprites/chase_big.png: 24x33 frames (one spare row so the bob frame never clips the hair) in a row: stand, run1, run2, jump, then optional run3.
 const CHASE_BIG_FRAMES = ['stand', 'run1', 'run2', 'jump', 'run3'];
 
 function sliceTile(img, col, row = 0) {
@@ -165,9 +165,9 @@ export async function loadTileArt(base = 'assets/tiles/') {
   };
   const named = (list) => Object.fromEntries(list.map((c, i) => [CHASE_BIG_FRAMES[i], c]).filter(([n]) => n));
   // Chase sheets share one frame order: stand, run1, run2, jump, then optional run3.
-  if (chaseBig) art.chaseBig = named(cutFrames(chaseBig, 24, 32));
-  // Small Chase frames are 16x24: taller than the 16 px hitbox so the chibi head keeps its shape.
-  if (chaseSmall) art.chaseSmall = named(cutFrames(chaseSmall, 16, 24));
+  if (chaseBig) art.chaseBig = named(cutFrames(chaseBig, 24, 33));
+  // Small Chase frames are 16x25: taller than the 16 px hitbox so the chibi head keeps its shape.
+  if (chaseSmall) art.chaseSmall = named(cutFrames(chaseSmall, 16, 25));
   // coin.png: 16x16 frames, face-on then two narrower spin frames.
   if (coin) art.coin = cutFrames(coin, 16, 16);
   // castle.png: any size; drawn standing on the ground row, door at its horizontal centre.
