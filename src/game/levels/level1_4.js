@@ -6,21 +6,23 @@ import { level } from './format.js';
 // right end of one tunnel and breathes fire down it: be in another tunnel to pass. Dragon 2 moves to a random other
 // tunnel when Chase passes the middle shaft; dragon 3 moves to Chase's tunnel. The gate is past the third dragon.
 // Legend in format.js.
+// A room is 44 columns: start shaft at columns 1-3, middle shaft at 21-23, the dragon at column 41. The long halls
+// give the fire time to be seen coming. Each tunnel holds a few coins.
 const ROOM = (dragonRow) => {
   const rows = [
-    'xxxxxxxxxxxxxxxxxxxxxxxx',
-    '........................',
-    '........................',
-    'x...xxxxxxx...xxxxxxxxxx',
-    '........................',
-    '........................',
-    'x...xxxxxxx...xxxxxxxxxx',
-    '........................',
-    '.L.........L............',
-    '########################',
-    'GGGGGGGGGGGGGGGGGGGGGGGG',
+    'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+    '............................................',
+    '........ooo..............ooo................',
+    'x...xxxxxxxxxxxxxxxxx...xxxxxxxxxxxxxxxxxxxx',
+    '............................................',
+    '.............ooo..............ooo...........',
+    'x...xxxxxxxxxxxxxxxxx...xxxxxxxxxxxxxxxxxxxx',
+    '............................................',
+    '.L......ooo..........L.......ooo............',
+    '############################################',
+    'GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG',
   ];
-  const r = rows[dragonRow].split(''); r[21] = 'D'; rows[dragonRow] = r.join('');
+  const r = rows[dragonRow].split(''); r[41] = 'D'; rows[dragonRow] = r.join('');
   return rows;
 };
 

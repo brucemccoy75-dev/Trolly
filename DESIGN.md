@@ -189,11 +189,19 @@ the middle and moves to a random other tunnel when Chase passes the middle shaft
 and moves to Chase's tunnel at the middle shaft, so the middle lift must be used. A dragon still off screen is
 announced by a blinking flame at the right edge at its tunnel's height, and its fire is visible well before it.
 
-**Lifts.** A lift rests on its floor. Running across it costs nothing (that is how you take the bottom tunnel).
-Holding STOP on it sends it up one stop (three rows); it pauses a second at each floor, where running Chase
-walks off into that tunnel and a held STOP rides on. Once nobody is on it, it returns to its floor. Chase who
-arrives at a shaft from an upper tunnel simply drops down it onto the lift or the floor, so going down is free
-and going up costs STOP time: a tunnel choice costs roughly 0, 0.3 or 1.3 seconds.
+**Lifts.** A lift rests on its floor with a blinking arrow over it. Running across it costs nothing (that is
+how you take the bottom tunnel: it waits almost a second after being boarded, longer than a running Chase of
+either size needs to cross). Holding STOP on it sends it up at once, one stop (three rows) at a time; it pauses
+a second at each floor, where running Chase walks off into that tunnel and a held STOP rides on. STOP costs no
+timer while the car is moving, only during a pause, so a tunnel choice costs about 0, 0.2 or 1.2 seconds. Once
+nobody is on it, it returns to its floor. Chase who arrives at a shaft from an upper tunnel drops down it onto
+the lift or the floor, so going down is always free. The first version had faster cars that rose the moment
+they were boarded; in a two-tile tunnel grown Chase is wedged against the next floor after 2 px of rise and
+small Chase cannot jump the shaft, so that design left no way into the bottom tunnel.
+
+**Hall length.** Rooms are 44 columns (first cut: 24). The dragon breathes from two screens out, so its fire
+is streaming down the tunnel long before the room, each room entry gets a roar, and a few coins line each
+tunnel. The off-screen dragon marker at the right edge names its tunnel.
 
 **Dragon art** is procedural for now (three colour variants, closed and open-mouth frames) and is swapped for
 image art like the enemies when it arrives.

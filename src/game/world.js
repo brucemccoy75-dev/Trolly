@@ -10,7 +10,7 @@ const ENEMY_CHARS = { w: 'blob', j: 'hopper', s: 'turret', z: 'lobber' };
 const MOVER_CHARS = { v: 'y', h: 'x' };
 const MOVER_RANGE = 32, MOVER_SPEED = 0.5;
 // Lifts: 3 tiles wide, rest on a floor and climb one stop (3 rows) at a time while Chase holds STOP on them.
-const LIFT_STOP = 48, LIFT_STOPS = 3, LIFT_SPEED = 1, LIFT_RETURN_SPEED = 2, LIFT_DWELL = 60, LIFT_BOARD_FRAMES = 45;
+const LIFT_STOP = 48, LIFT_STOPS = 3, LIFT_SPEED = 1, LIFT_RETURN_SPEED = 2, LIFT_DWELL = 60, LIFT_BOARD_FRAMES = 54; // running Chase overlaps the car for about 40 frames
 // Dragon boss: 32x30, sits at the right end of a tunnel and breathes fire down it.
 const DRAGON_W = 28, DRAGON_H = 30;
 const tunnelFeetY = (t) => (3 + 3 * t) * K.TILE;       // tunnel 0 is the top one (floor row 3), 2 the bottom (row 9)
@@ -81,7 +81,7 @@ export class World {
       const mid = lifts[lifts.length - 1], start = lifts[lifts.length - 2] || mid;
       return { x, y: feetY, w: DRAGON_W, h: DRAGON_H, tunnel: tunnelOf(feetY), variant: i % A.PAL_DRAGON.length,
         mode: opt.mode || 'none', fireEvery: opt.fireEvery || 110, fireSpeed: opt.fireSpeed || 2,
-        midX: mid ? mid.x : x, roomStartX: start ? start.x : x, switched: false, passed: false, mouth: 0 };
+        midX: mid ? mid.x : x, roomStartX: start ? start.x : x, switched: false, entered: false, passed: false, mouth: 0 };
     });
     this.ghostFire = L.ghostFire ? { every: L.ghostFire.every || 300, untilX: (L.ghostFire.untilCol || this.cols) * K.TILE } : null;
     this.castleX = this.castleCol * K.TILE;
@@ -137,9 +137,10 @@ export class World {
     }
   }
 
-  // A lift waits on its floor. Chase boards by standing on it: holding STOP (or just standing there for a while)
-  // sends it up to the next stop, where it pauses. Running Chase walks off into that tunnel; holding STOP through
-  // the pause rides on to the next stop. Once nobody is on it, it comes back down to its floor.
+  // A lift waits on its floor. Running Chase crosses it into the bottom tunnel before it moves (it waits a moment
+  // after being boarded); holding STOP on it sends it up at once. It pauses at each floor, where running Chase walks
+  // off into that tunnel and a held STOP rides on. STOP costs no timer while the car is moving, only during a
+  // pause. Once nobody is on it, it comes back down to its floor.
   updateLift(pl) {
     const rider = this.player && this.player.platform === pl;
     const stop = this.game.input && this.game.input.stop;
@@ -277,8 +278,9 @@ export class World {
     const stop = input.stop;
     this.stopHeld = stop;
 
-    // Stop Timer only burns while STOP is held.
-    if (stop) {
+    // Stop Timer only burns while STOP is held, and not while a lift is carrying Chase (the ride is the cost).
+    const ridingLift = p.platform && p.platform.kind === 'lift' && (p.platform.state === 'up' || p.platform.state === 'return');
+    if (stop && !ridingLift) {
       this.stopTimer -= 1 / 60;
       const whole = Math.ceil(this.stopTimer);
       if (whole < this.lastTick && whole <= 3 && whole > 0) this.game.audio.tick();
@@ -541,7 +543,8 @@ export class World {
   updateDragon(d) {
     const p = this.player;
     if (d.mouth > 0) d.mouth--;
-    const near = p.x > d.roomStartX - K.VIEW_W && p.x < d.x + K.VIEW_W;
+    const near = p.x > d.roomStartX - 2 * K.VIEW_W && p.x < d.x + K.VIEW_W;
+    if (!d.entered && p.x > d.roomStartX) { d.entered = true; this.game.audio.roar(); d.mouth = 30; }
     if (near && this.frame % d.fireEvery === 0) {
       this.shots.push({ kind: 'dfire', x: d.x - 12, y: d.y - 14, w: 12, h: 8, vx: -d.fireSpeed, vy: 0, alive: true });
       d.mouth = 20;
@@ -577,7 +580,9 @@ export class World {
     } else {
       s.x += s.vx; s.y += s.vy;
     }
-    if (s.x + s.w < this.camX - 16 || s.x > this.camX + K.VIEW_W + 32 || s.y > K.VIEW_H + 16 || s.y < -32) s.alive = false;
+    // flames flying in from the right are born off screen; everything else dies once it leaves the view
+    const offRight = s.kind === 'dfire' || s.kind === 'ghost' ? s.x > this.camX + 4 * K.VIEW_W : s.x > this.camX + K.VIEW_W + 32;
+    if (s.x + s.w < this.camX - 16 || offRight || s.y > K.VIEW_H + 16 || s.y < -32) s.alive = false;
   }
 
   puff(x, y) { this.particles.push({ x, y, vx: 0, vy: 0, t: 12, kind: 'puff' }); }
@@ -837,7 +842,18 @@ export class World {
       for (let c = c0; c <= c1 && c < this.cols; c++) if (this.tileAt(c, 9) === '.' && this.tileAt(c, 10) === '.') ctx.drawImage(lava, c * T - cam, 10 * T - 4);
     }
     const mover = elevatorSprite(this.theme);
-    for (const pl of this.platforms) ctx.drawImage(mover, Math.round(pl.x - cam), Math.round(pl.y));
+    for (const pl of this.platforms) {
+      const px = Math.round(pl.x - cam), py = Math.round(pl.y);
+      ctx.drawImage(mover, px, py);
+      if (pl.kind === 'lift') {
+        ctx.fillStyle = '#f8d800'; ctx.fillRect(px, py, 48, 1); ctx.fillRect(px + 1, py - 3, 2, 3); ctx.fillRect(px + 45, py - 3, 2, 3);
+        // an idle lift blinks an up arrow so it reads as a lift, not floor
+        if (pl.state === 'idle' && pl.stop === 0 && Math.floor(this.frame / 15) % 2 === 0) {
+          ctx.fillStyle = '#fcfcfc';
+          ctx.fillRect(px + 23, py - 24, 2, 10); ctx.fillRect(px + 21, py - 22, 6, 2); ctx.fillRect(px + 19, py - 20, 2, 2); ctx.fillRect(px + 27, py - 20, 2, 2);
+        }
+      }
+    }
     for (const it of this.items) this.renderItem(ctx, it, cam);
     for (const e of this.enemies) this.renderEnemy(ctx, e, cam);
     for (const d of this.dragons) {

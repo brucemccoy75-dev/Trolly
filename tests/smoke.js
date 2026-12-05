@@ -127,6 +127,29 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
       for (let i = 0; i < 320 && !w.player.dead; i++) { await raf(); if (w.shots.some(s => s.kind === 'ghost')) { seen = true; break; } }
       up('ShiftLeft'); out.ghostFireFlies = seen;
     }
+    // a lift waits for a STOP: running on without one keeps the bottom tunnel
+    {
+      w.reset(); w.spawns.forEach(s => s.done = true);
+      const lift = w.platforms.filter(p => p.kind === 'lift')[0], p = w.player;
+      p.x = lift.ox - 40; p.y = lift.oy - p.h; p.vy = 0; w.camX = p.x - 80;
+      let rose = false;
+      for (let i = 0; i < 120; i++) { await raf(); w.shots.length = 0; if (lift.y < lift.oy) rose = true; }
+      // running straight across: the lift waits, Chase keeps the bottom tunnel (small or grown)
+      out.liftRunAcross = !rose && p.x > lift.ox + 48 && p.y + p.h === lift.oy && !p.dead;
+      w.reset(); w.spawns.forEach(s => s.done = true); w.grow(); w.freeze = 0;
+      const lift2 = w.platforms.filter(p => p.kind === 'lift')[0], p2 = w.player;
+      p2.x = lift2.ox - 40; p2.y = lift2.oy - p2.h; p2.vy = 0; w.camX = p2.x - 80;
+      for (let i = 0; i < 120; i++) { await raf(); w.shots.length = 0; }
+      out.liftRunAcrossBig = lift2.y === lift2.oy && p2.x > lift2.ox + 48 && p2.y + p2.h === lift2.oy && !p2.dead;
+      // riding costs no stop time while the car moves
+      w.reset(); w.spawns.forEach(s => s.done = true);
+      const lift3 = w.platforms.filter(p => p.kind === 'lift')[0], p3 = w.player;
+      p3.x = lift3.ox + 16; p3.y = lift3.oy - p3.h; p3.vy = 0; w.camX = p3.x - 80;
+      down('ShiftLeft'); const t0 = w.stopTimer;
+      for (let i = 0; i < 40; i++) { await raf(); w.shots.length = 0; }
+      up('ShiftLeft');
+      out.liftRideIsFree = lift3.state === 'up' && t0 - w.stopTimer < 0.1;
+    }
     // a lift ridden with STOP held climbs to the top tunnel, pausing at each floor
     {
       w.reset(); w.spawns.forEach(s => s.done = true);
