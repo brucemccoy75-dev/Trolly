@@ -113,7 +113,8 @@ function renderTitle() {
   // Chase running
   if (art.chaseSmall) {
     const run = [art.chaseSmall.run1, art.chaseSmall.run2, art.chaseSmall.run3].filter(Boolean);
-    ctx.drawImage(run[Math.floor(title.anim) % run.length], 60, 8 * K.TILE);
+    const img = run[Math.floor(title.anim) % run.length];
+    ctx.drawImage(img, 60, 9 * K.TILE - img.height);
   } else {
     const rows = [A.CHASE_SMALL.run1, A.CHASE_SMALL.run2, A.CHASE_SMALL.run3][Math.floor(title.anim) % 3];
     ctx.drawImage(sprite(rows, A.PAL_CHASE), 60, 8 * K.TILE);

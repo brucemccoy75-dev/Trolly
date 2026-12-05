@@ -165,7 +165,8 @@ export async function loadTileArt(base = 'assets/tiles/') {
   const named = (list) => Object.fromEntries(list.map((c, i) => [CHASE_BIG_FRAMES[i], c]).filter(([n]) => n));
   // Chase sheets share one frame order: stand, run1, run2, jump, then optional run3.
   if (chaseBig) art.chaseBig = named(cutFrames(chaseBig, 24, 32));
-  if (chaseSmall) art.chaseSmall = named(cutFrames(chaseSmall, 16, 16));
+  // Small Chase frames are 16x24: taller than the 16 px hitbox so the chibi head keeps its shape.
+  if (chaseSmall) art.chaseSmall = named(cutFrames(chaseSmall, 16, 24));
   // coin.png: 16x16 frames, face-on then two narrower spin frames.
   if (coin) art.coin = cutFrames(coin, 16, 16);
   // castle.png: any size; drawn standing on the ground row, door at its horizontal centre.
