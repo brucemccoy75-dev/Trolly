@@ -48,14 +48,15 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
     for (let i = 0; i < 300; i++) { await raf(); if (w.player.big) break; }
     out.grow = w.player.big;
 
-    // fireball kills a turret
-    w.player.fire = true; w.player.x = 100 * 16; w.camX = w.player.x - 80;
+    // fireball kills a turret (turret at col 108)
+    AB.game.world.reset(); w = AB.game.world;
+    w.grow(); w.freeze = 0; w.player.fire = true; w.player.x = 100 * 16; w.camX = w.player.x - 80;
     for (let i = 0; i < 300; i++) { await raf(); if (w.enemies.some(e => e.knocked)) break; }
     out.fireKill = w.enemies.some(e => e.knocked);
 
     // pit death
     AB.game.world.reset(); w = AB.game.world;
-    w.player.x = 84 * 16; w.camX = w.player.x - 80;
+    w.player.x = 66 * 16; w.camX = w.player.x - 80; // first pit is at cols 70-71
     for (let i = 0; i < 400; i++) { await raf(); if (w.player.dead) break; }
     out.pitDeath = w.player.dead && w.player.deadReason === 'pit';
 

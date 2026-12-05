@@ -597,7 +597,6 @@ export class World {
     };
     draw(0.35, 24, i => cloudSprite(1 + (Math.abs(i) % 3)));
     draw(0.35, 56, i => (i % 2 === 0 ? cloudSprite(Math.abs(i) % 2) : null));
-    draw(0.6, 0, i => { const h = hillSprite(1 + (Math.abs(i) % 2)); return h; });
     // hills sit on the ground line
     const off = Math.floor(cam * 0.6), first = Math.floor(off / band) - 1;
     for (let i = first; i < first + 3; i++) {
