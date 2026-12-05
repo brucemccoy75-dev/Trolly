@@ -78,27 +78,27 @@ window.addEventListener('keydown', unlock);
 window.addEventListener('keydown', (e) => { if (e.code === 'KeyD') game.debug = !game.debug; });
 
 // ---- title scene ----
-const title = { camX: 0, anim: 0 };
+// Touch devices get touch wording; keyboards get keys. Decided once from the pointer type.
+const touchDevice = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 function updateTitle() {
   game.sceneTimer++;
-  title.camX += 1.5;
-  title.anim += 0.18;
   if (game.sceneTimer > 20 && input.consumeAnyPress()) { input.consumeJumpPress(); startGame(); }
   else input.consumeJumpPress();
 }
 function renderTitle() {
   ctx.fillStyle = '#5c94fc'; ctx.fillRect(0, 0, K.VIEW_W, K.VIEW_H);
-  const cam = Math.floor(title.camX);
-  for (let i = -1; i < 3; i++) {
-    ctx.drawImage(cloudSprite(1 + (Math.abs(i) % 2)), i * 200 + 30 - Math.floor(cam * 0.3) % 200, 20 + (i % 2) * 18);
-    const h = hillSprite(1 + (Math.abs(i) % 2));
-    ctx.drawImage(h, i * 220 + 60 - Math.floor(cam * 0.6) % 220, 9 * K.TILE - h.height);
-    const b = bushSprite(Math.abs(i) % 3);
-    ctx.drawImage(b, i * 180 + 100 - cam % 180, 9 * K.TILE - b.height);
-  }
-  for (let c = -1; c <= K.VIEW_W / K.TILE; c++) {
-    ctx.drawImage(tiles.ground(), c * K.TILE - (cam % K.TILE), 9 * K.TILE);
-    ctx.drawImage(tiles.groundFill(), c * K.TILE - (cam % K.TILE), 10 * K.TILE);
+  // still scenery: a couple of clouds, hills and bushes, and the ground
+  ctx.drawImage(cloudSprite(1), 24, 30);
+  ctx.drawImage(cloudSprite(2), 266, 56);
+  const h1 = hillSprite(2), h2 = hillSprite(1);
+  ctx.drawImage(h1, 10, 9 * K.TILE - h1.height);
+  ctx.drawImage(h2, 236, 9 * K.TILE - h2.height);
+  const b1 = bushSprite(0), b2 = bushSprite(2);
+  ctx.drawImage(b1, 120, 9 * K.TILE - b1.height);
+  ctx.drawImage(b2, 200, 9 * K.TILE - b2.height);
+  for (let c = 0; c < K.VIEW_W / K.TILE; c++) {
+    ctx.drawImage(tiles.ground(), c * K.TILE, 9 * K.TILE);
+    ctx.drawImage(tiles.groundFill(), c * K.TILE, 10 * K.TILE);
   }
   // logo: the name plate image when loaded, else the drawn fallback
   if (art.title) {
@@ -110,24 +110,11 @@ function renderTitle() {
     drawTextShadow(ctx, 'ACCELERATION', 44, 36, '#fcfcfc', 2);
     drawTextShadow(ctx, 'BROTHERS', 100, 56, '#f8d800', 2);
   }
-  // Chase running
-  if (art.chaseSmall) {
-    const run = [art.chaseSmall.run1, art.chaseSmall.run2, art.chaseSmall.run3].filter(Boolean);
-    const img = run[Math.floor(title.anim) % run.length];
-    ctx.drawImage(img, 60, 9 * K.TILE - img.height);
-  } else {
-    const rows = [A.CHASE_SMALL.run1, A.CHASE_SMALL.run2, A.CHASE_SMALL.run3][Math.floor(title.anim) % 3];
-    ctx.drawImage(sprite(rows, A.PAL_CHASE), 60, 8 * K.TILE);
-  }
-  if (art.enemies) ctx.drawImage(Math.floor(game.sceneTimer / 8) % 2 ? art.enemies.blobWalk1 : art.enemies.blobWalk2, 230, 8 * K.TILE);
-  else ctx.drawImage(sprite(Math.floor(game.sceneTimer / 8) % 2 ? A.BLOB.walk1 : A.BLOB.walk2, A.PAL_BLOB), 230, 8 * K.TILE);
-
   drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 106, '#fcfcfc');
   if (Math.floor(game.sceneTimer / 30) % 2 === 0) {
-    drawTextCentered(ctx, input.touched ? 'TAP TO START' : 'PRESS SPACE TO START', K.VIEW_W / 2, 118, '#fcfcfc');
+    drawTextCentered(ctx, touchDevice ? 'TAP TO START' : 'PRESS SPACE TO START', K.VIEW_W / 2, 120, '#fcfcfc');
   }
-  drawTextCentered(ctx, 'HOLD LEFT: STOP    TAP RIGHT: JUMP', K.VIEW_W / 2, 160, '#fce8a0');
-  drawTextCentered(ctx, 'KEYS: SHIFT STOP   SPACE JUMP', K.VIEW_W / 2, 168, '#fce8a0');
+  drawTextCentered(ctx, touchDevice ? 'HOLD LEFT: STOP    TAP RIGHT: JUMP' : 'SHIFT: STOP    SPACE: JUMP', K.VIEW_W / 2, 164, '#fce8a0');
 }
 
 // ---- play ----
