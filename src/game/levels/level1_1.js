@@ -92,7 +92,7 @@ const SEG = [
     '########.......#########',
     'GGGGGGGG.......GGGGGGGGG',
   ],
-  // 6: SPEED UP zone starts here: hoppers and a lobber
+  // 6: hoppers and a lobber
   [
     '............................',
     '............................',
@@ -106,7 +106,7 @@ const SEG = [
     '############################',
     'GGGGGGGGGGGGGGGGGGGGGGGGGGGG',
   ],
-  // 7: fast pits (3 wide) with coins between
+  // 7: pits (3 wide) with coins between
   [
     '................................',
     '................................',
@@ -176,9 +176,9 @@ export default {
   segmentStarts: starts,
   startCol: 2,
   // Run speed in px/frame by column; applies from that column onward.
+  // One speed for the whole level for now: the mid-level speed-up felt jarring.
+  // Zones still work; add { col: starts[n], speed: x } entries to bring them back.
   speedZones: [
     { col: 0, speed: 1.5 },
-    { col: starts[6], speed: 2.1 },
-    { col: starts[8], speed: 1.5 },
   ],
 };
