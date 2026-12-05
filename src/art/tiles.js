@@ -112,7 +112,9 @@ export const tiles = {
 // assets/tiles/ground.png: 64x16 strip: ground top, ground fill, top-left pit lip, top-right pit lip.
 // assets/tiles/blocks.png: 80x16 strip: brick, ? block frame A, ? block frame B, used block, hard block.
 // assets/tiles/pipe.png:   32x32: top row is the pipe rim (left, right tiles), bottom row is the body (left, right).
-export const art = { groundTopL: null, groundTopR: null };
+export const art = { groundTopL: null, groundTopR: null, chaseBig: null };
+// assets/sprites/chase_big.png: 24x32 frames in a row: stand, run1, run2, run3, jump.
+const CHASE_BIG_FRAMES = ['stand', 'run1', 'run2', 'run3', 'jump'];
 
 function sliceTile(img, col, row = 0) {
   const c = makeCanvas(TILE, TILE);
@@ -144,6 +146,17 @@ export async function loadTileArt(base = 'assets/tiles/') {
     tiles.question = (frame) => (frame === 0 ? qA : qB);
     tiles.used = () => used;
     tiles.hard = () => hard;
+  }
+  const chaseBig = await loadImage('assets/sprites/chase_big.png');
+  if (chaseBig) {
+    const fw = 24, fh = 32, frames = {};
+    CHASE_BIG_FRAMES.forEach((name, i) => {
+      if ((i + 1) * fw > chaseBig.width) return;
+      const c = makeCanvas(fw, fh);
+      c.getContext('2d').drawImage(chaseBig, i * fw, 0, fw, fh, 0, 0, fw, fh);
+      frames[name] = c;
+    });
+    art.chaseBig = frames;
   }
   if (pipe) {
     const tl = sliceTile(pipe, 0, 0), tr = sliceTile(pipe, 1, 0), bl = sliceTile(pipe, 0, 1), br = sliceTile(pipe, 1, 1);

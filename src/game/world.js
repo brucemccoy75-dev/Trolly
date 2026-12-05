@@ -703,6 +703,20 @@ export class World {
       big = p.growAnim ? phase : !phase;
       if (this.freeze === 1) { p.growAnim = 0; p.shrinkAnim = 0; }
     }
+    // Image art for the grown form, when loaded: frames are centred on the hitbox and may be wider than it.
+    if (big && art.chaseBig && !p.dead) {
+      const f = art.chaseBig;
+      let img;
+      if (!p.onGround) img = f.jump || f.run1;
+      else if (p.vx === 0) img = f.stand || f.run1;
+      else img = [f.run1, f.run2, f.run3][Math.floor(p.anim) % 3] || f.run1;
+      const dx = Math.round(p.x + p.w / 2 - cam - img.width / 2);
+      const dy = Math.round(p.y + p.h) - img.height;
+      if (p.star > 0 && Math.floor(this.frame / 3) % 2) ctx.globalAlpha = 0.55;
+      ctx.drawImage(img, dx, dy);
+      ctx.globalAlpha = 1;
+      return;
+    }
     const set = big ? A.CHASE_BIG : A.CHASE_SMALL;
     let rows;
     if (p.dead) rows = A.CHASE_SMALL.die;
