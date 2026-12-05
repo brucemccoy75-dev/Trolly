@@ -9,6 +9,12 @@ const ENEMY_CHARS = { w: 'blob', j: 'hopper', s: 'turret', z: 'lobber' };
 // Moving platforms: 3 tiles wide, 8 px tall; the mark is the leftmost tile. They oscillate 2 tiles each way.
 const MOVER_CHARS = { v: 'y', h: 'x' };
 const MOVER_RANGE = 32, MOVER_SPEED = 0.5;
+// Lifts: 3 tiles wide, rest on a floor and climb one stop (3 rows) at a time while Chase holds STOP on them.
+const LIFT_STOP = 48, LIFT_STOPS = 3, LIFT_SPEED = 1, LIFT_RETURN_SPEED = 2, LIFT_DWELL = 60, LIFT_BOARD_FRAMES = 45;
+// Dragon boss: 32x30, sits at the right end of a tunnel and breathes fire down it.
+const DRAGON_W = 28, DRAGON_H = 30;
+const tunnelFeetY = (t) => (3 + 3 * t) * K.TILE;       // tunnel 0 is the top one (floor row 3), 2 the bottom (row 9)
+const tunnelOf = (feetY) => feetY <= 3 * K.TILE + 2 ? 0 : feetY <= 6 * K.TILE + 2 ? 1 : 2;
 
 function overlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -30,6 +36,7 @@ export class World {
     this.spawns = [];
     this.platforms = [];
     this.castleCol = -1;
+    const dragonMarks = [];
     for (let r = 0; r < K.ROWS; r++) {
       for (let c = 0; c < this.cols; c++) {
         const ch = this.grid[r][c];
@@ -39,9 +46,27 @@ export class World {
           this.platforms.push({ axis: MOVER_CHARS[ch], ox: x, oy: y, x, y, prevY: y, w: 48, h: 8, dx: 0, dy: 0, t: 0 });
           this.grid[r][c] = '.';
         }
+        else if (ch === 'L') {
+          const x = c * K.TILE, y = (r + 1) * K.TILE;
+          this.platforms.push({ kind: 'lift', ox: x, oy: y, x, y, prevY: y, w: 48, h: 8, dx: 0, dy: 0, stop: 0, state: 'idle', timer: 0 });
+          this.grid[r][c] = '.';
+        }
+        else if (ch === 'D') { dragonMarks.push({ c, r }); this.grid[r][c] = '.'; }
         else if (ch === 'C') { this.castleCol = c; this.grid[r][c] = '.'; }
       }
     }
+    // Dragons: one per D mark, left to right, with the matching entry of the level's dragons option.
+    // The two lifts before a dragon are its room's start and middle shafts.
+    this.dragons = dragonMarks.map((m, i) => {
+      const opt = (L.dragons || [])[i] || {};
+      const x = m.c * K.TILE, feetY = (m.r + 1) * K.TILE;
+      const lifts = this.platforms.filter((pl) => pl.kind === 'lift' && pl.x < x).sort((a, b) => a.x - b.x);
+      const mid = lifts[lifts.length - 1], start = lifts[lifts.length - 2] || mid;
+      return { x, y: feetY, w: DRAGON_W, h: DRAGON_H, tunnel: tunnelOf(feetY), variant: i % A.PAL_DRAGON.length,
+        mode: opt.mode || 'none', fireEvery: opt.fireEvery || 110, fireSpeed: opt.fireSpeed || 2,
+        midX: mid ? mid.x : x, roomStartX: start ? start.x : x, switched: false, passed: false, mouth: 0 };
+    });
+    this.ghostFire = L.ghostFire ? { every: L.ghostFire.every || 300, untilX: (L.ghostFire.untilCol || this.cols) * K.TILE } : null;
     this.castleX = this.castleCol * K.TILE;
     // The exit: the castle outdoors, a gate in castle levels. Chase finishes by walking into its door.
     const exit = this.exitSprite();
@@ -59,7 +84,7 @@ export class World {
     this.frame = 0;
     this.freeze = 0;
     this.clearing = 0;
-    this.stopTimer = K.STOP_TIMER_SECONDS;
+    this.stopTimer = L.stopSeconds || K.STOP_TIMER_SECONDS;
     this.stopHeld = false;
     this.lastTick = Math.ceil(this.stopTimer);
     this.zoneIndex = 0;
@@ -82,6 +107,7 @@ export class World {
   updatePlatforms() {
     const period = 4 * MOVER_RANGE / MOVER_SPEED;
     for (const pl of this.platforms) {
+      if (pl.kind === 'lift') { this.updateLift(pl); continue; }
       pl.t = (pl.t + 1) % period;
       const phase = pl.t / period; // 0..1
       const tri = phase < 0.5 ? phase * 4 - 1 : 3 - phase * 4; // -1..1..-1
@@ -91,6 +117,40 @@ export class World {
       pl.dx = nx - pl.x; pl.dy = ny - pl.y;
       pl.x = nx; pl.y = ny;
     }
+  }
+
+  // A lift waits on its floor. Chase boards by standing on it: holding STOP (or just standing there for a while)
+  // sends it up to the next stop, where it pauses. Running Chase walks off into that tunnel; holding STOP through
+  // the pause rides on to the next stop. Once nobody is on it, it comes back down to its floor.
+  updateLift(pl) {
+    const rider = this.player && this.player.platform === pl;
+    const stop = this.game.input && this.game.input.stop;
+    pl.prevY = pl.y;
+    const target = pl.oy - LIFT_STOP * pl.stop;
+    switch (pl.state) {
+      case 'idle':
+        pl.timer = rider ? pl.timer + 1 : 0;
+        if (rider && (stop || pl.timer >= LIFT_BOARD_FRAMES) && pl.stop < LIFT_STOPS - 1) { pl.state = 'up'; pl.stop++; pl.timer = 0; }
+        else if (!rider && pl.stop > 0) { pl.state = 'return'; }
+        break;
+      case 'up':
+        pl.y = Math.max(target, pl.y - LIFT_SPEED);
+        if (pl.y === target) { pl.state = 'dwell'; pl.timer = 0; }
+        break;
+      case 'dwell':
+        pl.timer++;
+        if (pl.timer >= LIFT_DWELL) {
+          if (rider && pl.stop < LIFT_STOPS - 1) { pl.state = 'up'; pl.stop++; pl.timer = 0; }
+          else if (rider) { pl.timer = 0; }
+          else { pl.state = 'return'; }
+        }
+        break;
+      case 'return':
+        pl.y = Math.min(pl.oy, pl.y + LIFT_RETURN_SPEED);
+        if (pl.y === pl.oy) { pl.state = 'idle'; pl.stop = 0; pl.timer = 0; }
+        break;
+    }
+    pl.dx = 0; pl.dy = pl.y - pl.prevY;
   }
 
   // Chase lands on a mover when he comes down onto its top edge, and is carried while he stands on it.
@@ -183,6 +243,8 @@ export class World {
     for (const it of this.items) this.updateItem(it);
     for (const f of this.fireballs) this.updateFireball(f);
     for (const s of this.shots) this.updateShot(s);
+    this.updateGhostFire();
+    for (const d of this.dragons) this.updateDragon(d);
     this.updateEffects();
     this.collisions();
     this.cleanup();
@@ -447,10 +509,50 @@ export class World {
     if (f.x > this.camX + K.VIEW_W + 16 || f.y > K.VIEW_H) f.alive = false;
   }
 
+  // Random flames on the way in: every so often one flies right to left at any height, through everything.
+  updateGhostFire() {
+    const g = this.ghostFire;
+    if (!g || this.camX >= g.untilX || this.frame % g.every !== 0) return;
+    const row = 1 + Math.floor(Math.random() * 8);
+    this.shots.push({ kind: 'ghost', x: this.camX + K.VIEW_W + 4, y: row * K.TILE + 4, w: 12, h: 8, vx: -2.2, vy: 0, alive: true });
+    this.game.audio.fireball();
+  }
+
+  // The dragon breathes fire down its tunnel once Chase is near its room. In 'random' mode it moves to another
+  // tunnel when Chase passes the room's middle shaft; in 'hunt' mode it moves to Chase's tunnel. Passing it scores.
+  updateDragon(d) {
+    const p = this.player;
+    if (d.mouth > 0) d.mouth--;
+    const near = p.x > d.roomStartX - K.VIEW_W && p.x < d.x + K.VIEW_W;
+    if (near && this.frame % d.fireEvery === 0) {
+      this.shots.push({ kind: 'dfire', x: d.x - 12, y: d.y - 14, w: 12, h: 8, vx: -d.fireSpeed, vy: 0, alive: true });
+      d.mouth = 20;
+      this.game.audio.fireball();
+    }
+    if (!d.switched && d.mode !== 'none' && p.x + p.w > d.midX) {
+      d.switched = true;
+      let t = d.tunnel;
+      if (d.mode === 'hunt') t = tunnelOf(p.y + p.h);
+      else { const others = [0, 1, 2].filter((i) => i !== d.tunnel); t = others[Math.floor(Math.random() * others.length)]; }
+      if (t !== d.tunnel) {
+        this.puff(d.x + 8, d.y - 24); this.puff(d.x + 8, d.y - 8);
+        d.tunnel = t; d.y = tunnelFeetY(t);
+        this.puff(d.x + 8, d.y - 24); this.puff(d.x + 8, d.y - 8);
+        d.mouth = 30;
+        this.game.audio.roar();
+      }
+    }
+    if (!d.passed && p.x > d.x + d.w) {
+      d.passed = true;
+      this.game.addScore(K.SCORE.boss);
+      this.pops.push({ x: d.x - 16, y: d.y - 40, text: 'PASSED ' + K.SCORE.boss, t: 60, color: '#fce8a0' });
+    }
+  }
+
   updateShot(s) {
     if (!s.alive) return;
-    if (s.kind === 'lob') {
-      s.vy += 0.13;
+    if (s.kind === 'lob' || s.kind === 'dfire') {
+      if (s.kind === 'lob') s.vy += 0.13;
       s.x += s.vx; s.y += s.vy;
       const c = Math.floor((s.x + 4) / K.TILE), r = Math.floor((s.y + 4) / K.TILE);
       if (this.isSolid(c, r)) { s.alive = false; this.puff(s.x, s.y); }
@@ -512,6 +614,13 @@ export class World {
         // Stationary shooters are harmless to touch (like the original's cannons): only their shots hurt.
         this.hurt();
       }
+    }
+
+    // the dragon: touching it hurts (invincibility frames let Chase push past), nothing kills it
+    for (const d of this.dragons) {
+      const box = { x: d.x, y: d.y - d.h, w: d.w, h: d.h };
+      if (overlap(pBox, box)) this.hurt();
+      for (const f of this.fireballs) if (f.alive && overlap(f, box)) { f.alive = false; this.puff(f.x, f.y); }
     }
 
     // enemy shots
@@ -631,6 +740,12 @@ export class World {
     if (castle) this.renderCastleBackground(ctx, cam); else this.renderBackground(ctx, cam);
 
     if (this.castleCol >= 0) ctx.drawImage(this.exitSprite(), this.castleX - cam, this.castleY);
+    // lift shafts: a dark column from the ceiling to the lift's floor, and the chain the car hangs from
+    for (const pl of this.platforms) {
+      if (pl.kind !== 'lift' || pl.ox + 48 < cam || pl.ox > cam + K.VIEW_W) continue;
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(pl.ox - cam, T, 48, pl.oy - T);
+      ctx.fillStyle = '#a08860'; ctx.fillRect(pl.ox + 23 - cam, T, 2, Math.round(pl.y) - T);
+    }
 
     const c0 = Math.floor(cam / T), c1 = c0 + Math.ceil(K.VIEW_W / T) + 1;
     const qFrame = Math.floor(this.frame / 8) % 4 === 3 ? 1 : (Math.floor(this.frame / 8) % 4 === 2 ? 2 : 0);
@@ -687,7 +802,23 @@ export class World {
     for (const pl of this.platforms) ctx.drawImage(mover, Math.round(pl.x - cam), Math.round(pl.y));
     for (const it of this.items) this.renderItem(ctx, it, cam);
     for (const e of this.enemies) this.renderEnemy(ctx, e, cam);
-    for (const s of this.shots) ctx.drawImage(sprite(s.kind === 'lob' ? A.LOB : A.SHOT, A.PAL_SHOT), Math.round(s.x - cam), Math.round(s.y));
+    for (const d of this.dragons) {
+      if (d.x + 32 < cam || d.x - 4 > cam + K.VIEW_W) continue;
+      ctx.drawImage(sprite(d.mouth > 0 ? A.DRAGON_OPEN : A.DRAGON, A.PAL_DRAGON[d.variant]), Math.round(d.x - 2 - cam), Math.round(d.y - DRAGON_H));
+    }
+    // a dragon still off the right edge of the screen is announced by a blinking flame at its tunnel's height
+    for (const d of this.dragons) {
+      if (d.passed || d.x - 4 <= cam + K.VIEW_W || this.player.x < d.roomStartX - 32 || Math.floor(this.frame / 8) % 2) continue;
+      ctx.drawImage(sprite(A.FLAME[0], A.PAL_FLAME), K.VIEW_W - 16, Math.round(d.y - 18));
+    }
+    const flameFrame = A.FLAME[Math.floor(this.frame / 4) % 2];
+    for (const s of this.shots) {
+      let img;
+      if (s.kind === 'dfire') img = sprite(flameFrame, A.PAL_FLAME);
+      else if (s.kind === 'ghost') img = sprite(flameFrame, A.PAL_GHOST_FLAME);
+      else img = sprite(s.kind === 'lob' ? A.LOB : A.SHOT, A.PAL_SHOT);
+      ctx.drawImage(img, Math.round(s.x - cam), Math.round(s.y));
+    }
     for (const f of this.fireballs) ctx.drawImage(sprite(A.FIREBALL, A.PAL_FIREBALL), Math.round(f.x - cam), Math.round(f.y));
     this.renderPlayer(ctx, cam);
 

@@ -24,6 +24,7 @@ function surfacesOf(level) {
     const ch = rows[r][c];
     if (ch === 'v') movers.push({ c0: c, c1: c + 2, rMin: r - 2, rMax: r + 2 });
     if (ch === 'h') movers.push({ c0: c - 2, c1: c + 4, rMin: r, rMax: r });
+    if (ch === 'L') movers.push({ c0: c, c1: c + 2, rMin: r - 6, rMax: r });
   }
   return { cols, tops, movers };
 }

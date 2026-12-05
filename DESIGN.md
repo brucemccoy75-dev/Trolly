@@ -173,3 +173,28 @@ The castle had no power-up blocks, so every mistake was a life. Three `M` blocks
 over the opening hopper, on the far bank of the long lava pool, and over the wide island before the second
 lobber. Grown Chase gets the fire flower there, which also makes the shooters killable from range.
 
+### 1-4: the dragon's keep
+The last level of world 1 is a second castle in two halves.
+
+**The approach.** Every 5 seconds a stray flame flies in from the right edge at a random height and crosses
+the screen through walls and floors. It is dodged with a jump or a STOP, never hidden from, which keeps the
+approach honest about the Stop Timer. The level gives 14 seconds of STOP instead of 10 because the lifts
+below also spend it.
+
+**Boss rooms.** Three rooms in a row, each three stacked tunnels two tiles tall (floors on rows 3, 6 and 9),
+joined by a lift shaft at the room's start and another in its middle. A dragon sits at the right end of one
+tunnel and breathes fire down it; the only way past is to be in a different tunnel. Touching it hurts and
+nothing kills it, so passing it is the win (1000 points). Dragon 1 stays in the top tunnel. Dragon 2 starts in
+the middle and moves to a random other tunnel when Chase passes the middle shaft. Dragon 3 starts at the bottom
+and moves to Chase's tunnel at the middle shaft, so the middle lift must be used. A dragon still off screen is
+announced by a blinking flame at the right edge at its tunnel's height, and its fire is visible well before it.
+
+**Lifts.** A lift rests on its floor. Running across it costs nothing (that is how you take the bottom tunnel).
+Holding STOP on it sends it up one stop (three rows); it pauses a second at each floor, where running Chase
+walks off into that tunnel and a held STOP rides on. Once nobody is on it, it returns to its floor. Chase who
+arrives at a shaft from an upper tunnel simply drops down it onto the lift or the floor, so going down is free
+and going up costs STOP time: a tunnel choice costs roughly 0, 0.3 or 1.3 seconds.
+
+**Dragon art** is procedural for now (three colour variants, closed and open-mouth frames) and is swapped for
+image art like the enemies when it arrives.
+

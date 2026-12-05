@@ -111,7 +111,65 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
     for (let i = 0; i < 400; i++) { await raf(); if (AB.game.scene === 'clear') break; }
     out.treetopsClears = AB.game.scene === 'clear';
     AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
-    out.endsAtTitle = AB.game.scene === 'title';
+    out.advancesTo14 = AB.game.scene === 'play' && AB.game.world.level.name === '1-4';
+
+    // ---- 1-4: the dragon's keep ----
+    w = AB.game.world; w.spawns.forEach(s => s.done = true);
+    out.keepLoads = w.theme === 'castle' && w.dragons.length === 3 && w.platforms.filter(p => p.kind === 'lift').length === 6 && w.stopTimer === 14;
+    // stray flames show up on the approach within their 5 s interval
+    {
+      let seen = false; w.enemies.length = 0; w.player.x = 6 * 16; w.camX = w.player.x - 80; down('ShiftLeft');
+      for (let i = 0; i < 320 && !w.player.dead; i++) { await raf(); if (w.shots.some(s => s.kind === 'ghost')) { seen = true; break; } }
+      up('ShiftLeft'); out.ghostFireFlies = seen;
+    }
+    // a lift ridden with STOP held climbs to the top tunnel, pausing at each floor
+    {
+      w.reset(); w.spawns.forEach(s => s.done = true);
+      const lift = w.platforms.filter(p => p.kind === 'lift')[0], p = w.player;
+      p.x = lift.ox + 16; p.y = lift.oy - p.h; p.vy = 0; w.camX = p.x - 80; w.shots.length = 0;
+      down('ShiftLeft');
+      let top = false;
+      for (let i = 0; i < 400; i++) { await raf(); w.shots.length = 0; if (p.platform === lift && lift.stop === 2 && lift.state === 'dwell') { top = true; break; } }
+      up('ShiftLeft');
+      out.liftRidesToTop = top && Math.abs(p.y + p.h - 48) <= 1;
+      // let go: Chase walks off into the top tunnel, and the lift goes home once he is gone
+      for (let i = 0; i < 70; i++) { await raf(); w.shots.length = 0; }
+      const walkedOff = p.platform === null && p.onGround && p.y + p.h === 48 && p.x > lift.ox + 48;
+      for (let i = 0; i < 100; i++) { await raf(); w.shots.length = 0; }
+      out.liftReturns = walkedOff && lift.state === 'idle' && lift.y === lift.oy;
+    }
+    // the dragon breathes fire down its tunnel, and fire hits Chase in that tunnel
+    {
+      w.reset(); w.spawns.forEach(s => s.done = true);
+      const d = w.dragons[0], p = w.player; p.big = false; p.h = 16;
+      p.x = d.roomStartX + 64; p.y = d.y - p.h; p.vy = 0; w.camX = p.x - 80; w.shots.length = 0;
+      let fired = false; down('ShiftLeft');
+      for (let i = 0; i < 400; i++) { await raf(); if (w.shots.some(s => s.kind === 'dfire')) { fired = true; break; } }
+      out.dragonFires = fired && d.tunnel === 0;
+      for (let i = 0; i < 400 && !p.dead; i++) await raf();
+      up('ShiftLeft');
+      out.dragonFireHurts = p.dead;
+    }
+    // dragon 3 hunts: when Chase passes the middle shaft in the top tunnel, it moves there
+    {
+      w.reset(); w.spawns.forEach(s => s.done = true);
+      const d = w.dragons[2], p = w.player;
+      p.x = d.midX - 40; p.y = 48 - p.h; p.vy = 0; w.camX = p.x - 80;
+      for (let i = 0; i < 60; i++) { await raf(); w.shots.length = 0; if (d.switched) break; }
+      out.dragonHunts = d.switched && d.tunnel === 0 && d.y === 48;
+    }
+    // passing a dragon scores, the gate past the last one ends the level, and that ends world 1
+    {
+      w.reset(); w.spawns.forEach(s => s.done = true);
+      const p = w.player, before = AB.game.score; w.dragons[2].switched = true; // it stays in the bottom tunnel
+      p.x = w.dragons[2].x - 60; p.y = 48 - p.h; p.vy = 0; w.camX = p.x - 80;
+      for (let i = 0; i < 120; i++) { await raf(); w.shots.length = 0; }
+      out.passScores = w.dragons[2].passed && AB.game.score - before >= 1000;
+      for (let i = 0; i < 500; i++) { await raf(); w.shots.length = 0; if (AB.game.scene === 'clear') break; }
+      out.keepClears = AB.game.scene === 'clear';
+      AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
+      out.endsAtTitle = AB.game.scene === 'title';
+    }
 
     // ---- stationary shooters are harmless to touch: walking into the 1-2 lobber costs nothing ----
     AB.startLevel(1);

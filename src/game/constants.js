@@ -34,7 +34,7 @@ export const STOP_TIMER_SECONDS = 10;
 export const START_LIVES = 3;
 export const COINS_PER_LIFE = 100;
 export const DEATH_FRAMES = 150;
-export const SCORE = { coin: 200, brick: 50, stomp: 100, fireKill: 200, starKill: 200, powerup: 1000, castle: 5000, stopSecond: 100 };
+export const SCORE = { coin: 200, brick: 50, stomp: 100, fireKill: 200, starKill: 200, powerup: 1000, castle: 5000, stopSecond: 100, boss: 1000 };
 
 // Camera: how far from the left edge Chase sits. Faster = further left = more look-ahead.
 export function cameraLeftMargin(speed) {

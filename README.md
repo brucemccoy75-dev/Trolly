@@ -11,6 +11,7 @@ World 1 has three levels, played in order:
 | 1-1 | overworld | the basics: blocks, pipes, pits, the first enemies, the castle |
 | 1-2 | castle | black sky, stone floor, lava in every pit, elevators and a sliding platform over the lava, a gate at the end |
 | 1-3 | treetops | islands and ledges with gaps between them, two movers, more enemies on the high ground |
+| 1-4 | castle | the dragon's keep: stray flames on the way in, then three boss rooms of stacked tunnels, lifts and a fire-breathing dragon to pass (see DESIGN.md) |
 
 Plain HTML, CSS and JavaScript (ES modules, Canvas 2D). No build step. See `DESIGN.md` for the plan
 and decisions.

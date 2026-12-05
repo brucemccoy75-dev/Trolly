@@ -102,6 +102,7 @@ export class Audio {
   powerup() { const seq = [523, 659, 784, 1047, 1319, 1568]; seq.forEach((f, i) => this._tone('square', f, f, 0.1, 0.25, null, i * 0.05)); }
   oneUp() { const seq = [659, 784, 1319, 1047, 1175, 1568]; seq.forEach((f, i) => this._tone('square', f, f, 0.12, 0.25, null, i * 0.07)); }
   fireball() { this._tone('square', 900, 200, 0.1, 0.18); }
+  roar() { this._tone('sawtooth', 160, 50, 0.6, 0.3); this._tone('square', 80, 40, 0.6, 0.2); this._noise(0.45, 0.25); }
   hurt() { this._tone('square', 600, 150, 0.3, 0.3); this._noise(0.15, 0.2); }
   kill() { this._tone('square', 700, 200, 0.15, 0.25); }
   die() {

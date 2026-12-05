@@ -487,3 +487,84 @@ export const PUFF = [
   '.wwww.',
   '..ww..',
 ];
+
+// Dragon boss: 32x30, facing left. Closed mouth and open (breathing fire) frames; three colour variants.
+export const PAL_DRAGON = [
+  { k: '#102010', b: '#30a040', d: '#207830', l: '#e8e0a0', w: '#fcfcfc', h: '#e8d8b0', r: '#f83800', e: '#000000' },
+  { k: '#180828', b: '#8040c0', d: '#5c2890', l: '#f0c860', w: '#fcfcfc', h: '#e8d8b0', r: '#f83800', e: '#000000' },
+  { k: '#200808', b: '#d82800', d: '#981800', l: '#f8b838', w: '#fcfcfc', h: '#e8d8b0', r: '#fcd800', e: '#000000' },
+];
+const DRAGON_TOP = [
+  '..........kk......kk............',
+  '.........khhk....kbbk...........',
+  '........khhhk...kbbbbk..........',
+  '.......kbbbbk..kbbbbbbk.........',
+  '......kbbbbbbkkbbbbbbbbk........',
+  '.....kbbbbbbbbbbbbbbbbbbk.......',
+  '....kbbwwbbbbbbbbbbbbbbbbk......',
+  '...kbbwekbbbbbbbbbbbbbbbbbk.....',
+  '..kbbbwekbbbbbbbbbbddbbbbbbk....',
+  '.kbbbbbbbbbbbbbbbbddddbbbbbbk...',
+  'kbbbbbbbbbbbbbbbbddddddbbbbbbk..',
+];
+const DRAGON_BOTTOM = [
+  '..kbllllbbbbbbbbbbbbbbbbbbbbbkk.',
+  '...kllllllbbbbbbbbbbbbbbbbbbbkk.',
+  '...kllllllllbbbbbbbbbbbbbbbkbbk.',
+  '....klllllllllbbbbbbbbbbbbkbbbk.',
+  '....kllllllllllbbbbbbbbbbkbbbbk.',
+  '.....kllllllllllbbbbbbbbkbbbbbk.',
+  '.....kkllllllllllbbbbbbkbbbbbbk.',
+  '......kkllllllllllbbbbkbbbbbbkk.',
+  '.......kkkllllllllbbbbkbbbbbkk..',
+  '.........kkkllllllbbbbkbbbkk....',
+  '...........kkbbbbbbbbbkkkk......',
+  '............kbbkkkkbbk..........',
+  '............kbbk..kbbk..........',
+  '...........kbbbk..kbbbk.........',
+  '...........kkkkk..kkkkk.........',
+];
+export const DRAGON = [
+  ...DRAGON_TOP,
+  'kbkkkkkbbbbbbbbbddddddddbbbbbbk.',
+  'kbwkwkwbbbbbbbbbddddddddbbbbbbk.',
+  '.kkkkkkbbbbbbbbbbddddddbbbbbbbk.',
+  '..kbbbbbbbbbbbbbbbbddddbbbbbbbk.',
+  ...DRAGON_BOTTOM,
+];
+export const DRAGON_OPEN = [
+  ...DRAGON_TOP,
+  'kbbbbbbbbbbbbbbbddddddddbbbbbbk.',
+  'kkkkkkkbbbbbbbbbddddddddbbbbbbk.',
+  'krrrrrrkbbbbbbbbbddddddbbbbbbbk.',
+  'kwrrrwrkbbbbbbbbbbbddddbbbbbbbk.',
+  'kkkkkkkbllllbbbbbbbbbbbbbbbbbkk.',
+  ...DRAGON_BOTTOM.slice(1),
+];
+
+// Flames: 12x8, flying left (bright head on the left, trailing tail on the right).
+export const PAL_FLAME = { o: '#f83800', y: '#fcb800', w: '#fcfcfc' };
+export const PAL_GHOST_FLAME = { o: '#4060f8', y: '#80c0fc', w: '#fcfcfc' };
+export const FLAME = [
+  [
+    '.....yyyyoo.',
+    '...yyywwyyoo',
+    '.yywwwwwwyyo',
+    'yywwwwwwwyyo',
+    '.yywwwwwwyyo',
+    '...yyywwyyoo',
+    '.....yyyyoo.',
+    '........oo..',
+  ],
+  [
+    '........oo..',
+    '.....yyyyoo.',
+    '...yyywwyyoo',
+    'yywwwwwwwyyo',
+    '.yywwwwwwyyo',
+    '.yywwwwwwyyo',
+    '...yyywwyyoo',
+    '.....yyyyoo.',
+  ],
+];
+
