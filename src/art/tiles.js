@@ -112,7 +112,7 @@ export const tiles = {
 // assets/tiles/ground.png: 64x16 strip: ground top, ground fill, top-left pit lip, top-right pit lip.
 // assets/tiles/blocks.png: 80x16 strip: brick, ? block frame A, ? block frame B, used block, hard block.
 // assets/tiles/pipe.png:   32x32: top row is the pipe rim (left, right tiles), bottom row is the body (left, right).
-export const art = { groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null, title: null, enemies: null, hills: null, bushes: null, clouds: null };
+export const art = { powerups: null, groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null, title: null, enemies: null, hills: null, bushes: null, clouds: null };
 // assets/sprites/chase_big.png: 24x33 frames (one spare row so the bob frame never clips the hair) in a row: stand, run1, run2, jump, then optional run3.
 const CHASE_BIG_FRAMES = ['stand', 'run1', 'run2', 'jump', 'die', 'run3'];
 
@@ -147,10 +147,11 @@ export async function loadTileArt(base = 'assets/tiles/') {
     tiles.used = () => used;
     tiles.hard = () => hard;
   }
-  const [chaseBig, chaseSmall, coin, castle, titlePlate, enemies] = await Promise.all([
+  const [chaseBig, chaseSmall, coin, castle, titlePlate, enemies, powerups] = await Promise.all([
     loadImage('assets/sprites/chase_big.png'), loadImage('assets/sprites/chase_small.png'),
     loadImage('assets/sprites/coin.png'), loadImage('assets/sprites/castle.png'), loadImage('assets/sprites/title.png'),
     loadImage('assets/sprites/enemies.png'),
+    loadImage('assets/sprites/powerups.png'),
   ]);
   // Background pieces: drawn at their native size, except hills, which are doubled so they loom like the original's.
   const [cloud, bush, hill1, hill2] = await Promise.all(['bg_cloud', 'bg_bush', 'bg_hill1', 'bg_hill2'].map((n) => loadImage(`assets/sprites/${n}.png`)));
@@ -186,6 +187,11 @@ export async function loadTileArt(base = 'assets/tiles/') {
   if (enemies) {
     const f = cutFrames(enemies, 16, 16);
     if (f.length >= 6) art.enemies = { blobWalk1: f[0], blobWalk2: f[1], blobFlat: f[2], hopperSit: f[3], hopperJump: f[4], turret: f[5] };
+  }
+  // powerups.png: 16x22 frames, bottom-aligned over the 16 px item box: grow mushroom, fire flower, star, 1-up.
+  if (powerups) {
+    const f = cutFrames(powerups, 16, powerups.height);
+    if (f.length >= 4) art.powerups = { sprout: f[0], bud: f[1], star: f[2], oneup: f[3] };
   }
   if (pipe) {
     const tl = sliceTile(pipe, 0, 0), tr = sliceTile(pipe, 1, 0), bl = sliceTile(pipe, 0, 1), br = sliceTile(pipe, 1, 1);

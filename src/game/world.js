@@ -750,6 +750,17 @@ export class World {
       ctx.drawImage(art.coin[[0, 1, 2, 1][Math.floor(it.t / 3) % 4]], Math.round(it.x - cam), Math.round(it.y));
       return;
     }
+    const P = art.powerups;
+    if (P && P[it.kind]) {
+      // Image power-ups are bottom-aligned over the 16 px box (the flower is taller). While rising out of a block
+      // only the part above the block's top (y + 16 - rise) is drawn.
+      const img = P[it.kind], x = Math.round(it.x - cam), y = Math.round(it.y), top = y + 16 - img.height;
+      if (it.kind === 'star' && Math.floor(this.frame / 4) % 2) ctx.globalAlpha = 0.75;
+      if (it.rise > 0) { ctx.save(); ctx.beginPath(); ctx.rect(x, top, 16, img.height - it.rise); ctx.clip(); ctx.drawImage(img, x, top); ctx.restore(); }
+      else ctx.drawImage(img, x, top);
+      ctx.globalAlpha = 1;
+      return;
+    }
     switch (it.kind) {
       case 'coinpop': rows = A.COIN[[0, 1, 2, 1][Math.floor(it.t / 3) % 4]]; pal = A.PAL_COIN; break;
       case 'sprout': rows = A.SPROUT; pal = A.PAL_SPROUT; break;

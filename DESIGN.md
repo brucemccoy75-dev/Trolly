@@ -156,3 +156,10 @@ Even on a fixed pattern the cannon rhythm was too tight to read while stopping a
 fire every 3 s (was 2) at 1.4 px/frame (was 1.7); lobbers every 3.5 s (was 2.5). The patterns are
 unchanged otherwise, so a shot is still something you can wait out with STOP.
 
+### Power-up art
+The four power-ups (grow mushroom, fire flower, star, 1-up) are image art from the same pipeline as the
+enemies: native-pitch grid sampling, then a majority downscale with dark pixels (eyes) kept. They share one
+sheet of 16x22 frames drawn bottom-aligned over the 16 px item box; only the flower uses the extra height,
+so its face stays readable. While a power-up rises out of a block, only the part above the block's top is
+drawn. The procedural sprites remain as the fallback if the sheet is missing.
+
