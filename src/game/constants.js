@@ -16,6 +16,7 @@ export const MAX_FALL = 3.8;
 export const JUMP_VY_BASE = 4.3;    // vertical impulse when standing still; full hold clears a 3-tile pipe
 export const JUMP_VY_PER_SPEED = 0.3; // extra impulse per px/frame of horizontal speed
 export const RUN_ACCEL = 0.15;      // how fast Chase gets back up to run speed on the ground
+export const SLOW_DECEL = 0.02;     // how fast Chase eases down when a zone lowers the run speed
 export const AIR_ACCEL = 0.06;      // how fast Chase drifts toward run speed in the air (STOP released)
 export const STOMP_BOUNCE = 3.0;
 export const STOMP_BOUNCE_HELD = 4.6;

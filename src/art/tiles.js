@@ -141,6 +141,21 @@ export function castleSprite() {
   return c;
 }
 
+// Signpost at a speed-zone boundary: a board with FAST or SLOW on a post.
+export function signSprite(faster) {
+  const key = 'sign' + (faster ? 'F' : 'S');
+  let c = cache.get(key);
+  if (c) return c;
+  c = makeCanvas(20, 26);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = C.woodDark; ctx.fillRect(9, 12, 2, 14);
+  ctx.fillStyle = faster ? '#f8d800' : '#80d8ff'; ctx.fillRect(0, 0, 20, 12);
+  ctx.fillStyle = C.woodDark; ctx.fillRect(0, 0, 20, 1); ctx.fillRect(0, 11, 20, 1); ctx.fillRect(0, 0, 1, 12); ctx.fillRect(19, 0, 1, 12);
+  drawText(ctx, faster ? 'FAST' : 'SLOW', 3, 3, '#000000', 1);
+  cache.set(key, c);
+  return c;
+}
+
 // Background pieces
 export function hillSprite(size) {
   const key = 'hill' + size;

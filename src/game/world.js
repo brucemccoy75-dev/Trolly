@@ -2,7 +2,7 @@
 import * as K from './constants.js';
 import { sprite, drawTextShadow } from '../engine/gfx.js';
 import * as A from '../art/sprites.js';
-import { tiles, castleSprite, hillSprite, cloudSprite, bushSprite } from '../art/tiles.js';
+import { tiles, castleSprite, hillSprite, cloudSprite, bushSprite, signSprite } from '../art/tiles.js';
 
 const SOLID = new Set(['#', 'G', 'B', '?', 'M', 'S', 'x', '=', 'T', 'P', 'U']);
 const ENEMY_CHARS = { w: 'blob', j: 'hopper', s: 'turret', z: 'lobber' };
@@ -49,6 +49,8 @@ export class World {
     this.stopTimer = K.STOP_TIMER_SECONDS;
     this.stopHeld = false;
     this.lastTick = Math.ceil(this.stopTimer);
+    this.zoneIndex = 0;
+    this.speedFlash = 0;
 
     const px = L.startCol * K.TILE + 2;
     this.player = {
@@ -61,11 +63,12 @@ export class World {
   }
 
   // ---- helpers ----
-  speedAt(x) {
-    let s = this.level.speedZones[0].speed;
-    for (const z of this.level.speedZones) if (z.col * K.TILE <= x) s = z.speed;
-    return s;
+  zoneIndexAt(x) {
+    let i = 0;
+    this.level.speedZones.forEach((z, n) => { if (z.col * K.TILE <= x) i = n; });
+    return i;
   }
+  speedAt(x) { return this.level.speedZones[this.zoneIndexAt(x)].speed; }
   tileAt(c, r) {
     if (c < 0) return '#';
     if (r < 0 || r >= K.ROWS || c >= this.cols) return '.';
@@ -124,6 +127,7 @@ export class World {
     if (this.clearing) { this.updateClearing(); return; }
 
     this.updatePlayer(input);
+    this.checkSpeedZone();
     this.spawnEnemies();
     for (const e of this.enemies) this.updateEnemy(e);
     for (const it of this.items) this.updateItem(it);
@@ -155,7 +159,8 @@ export class World {
     // Horizontal: on the ground STOP halts instantly; otherwise accelerate to run speed.
     if (p.onGround) {
       if (stop) p.vx = 0;
-      else p.vx = Math.min(speed, p.vx + K.RUN_ACCEL);
+      else if (p.vx < speed) p.vx = Math.min(speed, p.vx + K.RUN_ACCEL);
+      else if (p.vx > speed) p.vx = Math.max(speed, p.vx - K.SLOW_DECEL); // zone slowed down: ease into it
     } else if (!stop) {
       p.vx = p.vx < speed ? Math.min(speed, p.vx + K.AIR_ACCEL) : Math.max(speed, p.vx - K.AIR_ACCEL);
     }
@@ -214,6 +219,17 @@ export class World {
         }
       }
     }
+  }
+
+  checkSpeedZone() {
+    const p = this.player;
+    const zi = this.zoneIndexAt(p.x + p.w / 2);
+    if (zi === this.zoneIndex) return;
+    const faster = this.level.speedZones[zi].speed > this.level.speedZones[this.zoneIndex].speed;
+    this.zoneIndex = zi;
+    this.speedFlash = 90;
+    this.pops.push({ x: p.x - 8, y: p.y - 14, text: faster ? 'SPEED UP!' : 'SLOW DOWN', t: 80, color: faster ? '#f8d800' : '#80d8ff' });
+    if (faster) this.game.audio.speedUp(); else this.game.audio.speedDown();
   }
 
   collectCoin(x, y) {
@@ -387,6 +403,7 @@ export class World {
   puff(x, y) { this.particles.push({ x, y, vx: 0, vy: 0, t: 12, kind: 'puff' }); }
 
   updateEffects() {
+    if (this.speedFlash > 0) this.speedFlash--;
     for (const b of this.bumps) b.t--;
     this.bumps = this.bumps.filter(b => b.t > 0);
     for (const pt of this.particles) { pt.t--; if (pt.kind === 'brick') { pt.vy += 0.25; pt.x += pt.vx; pt.y += pt.vy; } }
@@ -580,6 +597,18 @@ export class World {
       }
     }
 
+    // signposts where the run speed changes
+    const zones = this.level.speedZones;
+    for (let i = 1; i < zones.length; i++) {
+      const sx = zones[i].col * T - cam;
+      if (sx < -24 || sx > K.VIEW_W) continue;
+      const faster = zones[i].speed > zones[i - 1].speed;
+      const img = signSprite(faster);
+      // stand the sign on the ground just before the boundary
+      let gy = 9 * T;
+      for (let r = 0; r < K.ROWS; r++) if (this.isSolid(zones[i].col - 1, r)) { gy = r * T; break; }
+      ctx.drawImage(img, sx - img.width - 2, gy - img.height);
+    }
     for (const it of this.items) this.renderItem(ctx, it, cam);
     for (const e of this.enemies) this.renderEnemy(ctx, e, cam);
     for (const s of this.shots) ctx.drawImage(sprite(s.kind === 'lob' ? A.LOB : A.SHOT, A.PAL_SHOT), Math.round(s.x - cam), Math.round(s.y));
@@ -590,7 +619,7 @@ export class World {
       if (pt.kind === 'brick') { ctx.fillStyle = '#c84c0c'; ctx.fillRect(Math.round(pt.x - cam), Math.round(pt.y), 6, 6); ctx.fillStyle = '#e45c10'; ctx.fillRect(Math.round(pt.x - cam), Math.round(pt.y), 6, 1); }
       else ctx.drawImage(sprite(A.PUFF, A.PAL_PUFF), Math.round(pt.x - cam) + 1, Math.round(pt.y) + 1);
     }
-    for (const s of this.pops) drawTextShadow(ctx, s.text, Math.round(s.x - cam), Math.round(s.y), '#fcfcfc');
+    for (const s of this.pops) drawTextShadow(ctx, s.text, Math.round(s.x - cam), Math.round(s.y), s.color || '#fcfcfc');
   }
 
   renderBackground(ctx, cam) {

@@ -4,6 +4,7 @@
 //                   T pipe top (two in a row make one pipe)   P pipe body   o coin   C castle anchor
 // Legend (enemies): w walker (Blob)   j jumper (Hopper)   s turret (straight shot)   z lobber (arcing shot)
 // Rows: 0 is the top of the screen, 10 is the bottom. Chase stands on row 8 when ground is at row 9.
+// Rule: no wall facing Chase may be taller than 3 tiles (a standing jump clears 3). Taller = a trap.
 // Floating blocks go on row 6: two tiles above Chase's feet, so big Chase (30 px) still fits under them.
 
 const SEG = [
@@ -119,19 +120,20 @@ const SEG = [
     '####...####...#####...##########',
     'GGGG...GGGG...GGGGG...GGGGGGGGGG',
   ],
-  // 8: back to normal speed: stairs up, a gap, stairs down
+  // 8: back to normal speed: stairs up (1-4), a 2-wide pit, stairs down (3-1).
+  // Jump the pit from the top step. Falling in is a death, never a dead end.
   [
     '............................',
     '............................',
     '............................',
     '............................',
-    '.........xx..xx.............',
-    '........xxx..xxx............',
-    '.......xxxx..xxxx...........',
-    '......xxxxx..xxxxx..........',
-    '.....xxxxxx..xxxxxx.........',
-    '############################',
-    'GGGGGGGGGGGGGGGGGGGGGGGGGGGG',
+    '............................',
+    '........x...................',
+    '.......xx..x................',
+    '......xxx..xx...............',
+    '.....xxxx..xxx..............',
+    '#########..#################',
+    'GGGGGGGGG..GGGGGGGGGGGGGGGGG',
   ],
   // 9: final run: walkers, a turret, a power block, then the castle
   [

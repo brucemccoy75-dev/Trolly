@@ -109,6 +109,8 @@ export class Audio {
     const seq = [[523, 0], [392, 0.12], [330, 0.24], [262, 0.45], [196, 0.6], [131, 0.8]];
     seq.forEach(([f, t]) => this._tone('square', f, f, 0.2, 0.3, null, t));
   }
+  speedUp() { [523, 659, 784, 1047].forEach((f, i) => this._tone('square', f, f, 0.08, 0.22, null, i * 0.05)); }
+  speedDown() { [784, 659, 523, 392].forEach((f, i) => this._tone('square', f, f, 0.1, 0.22, null, i * 0.07)); }
   tick() { this._tone('square', 1200, 1200, 0.03, 0.12); }
   clear() {
     this.stopMusic();

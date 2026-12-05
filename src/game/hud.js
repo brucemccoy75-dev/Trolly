@@ -27,7 +27,8 @@ export function drawHud(ctx, game, world) {
   const speed = world.speedAt(world.player.x);
   drawTextShadow(ctx, 'SPD', 232, y, '#fcfcfc');
   const chevrons = '>'.repeat(Math.min(6, Math.max(1, Math.round(speed * 2))));
-  drawTextShadow(ctx, chevrons, 232, y + 7, speed > 1.8 ? '#f8b800' : '#fcfcfc');
+  const flash = world.speedFlash > 0 && Math.floor(world.speedFlash / 6) % 2 === 0;
+  drawTextShadow(ctx, chevrons, 232, y + 7, flash ? '#f83800' : (speed > 1.8 ? '#f8b800' : '#fcfcfc'));
 }
 
 // Dev position stamp: segment, column and pixel x of Chase, so a screenshot says where in the map you are.
