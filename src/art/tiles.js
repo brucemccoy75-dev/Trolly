@@ -112,7 +112,7 @@ export const tiles = {
 // assets/tiles/ground.png: 64x16 strip: ground top, ground fill, top-left pit lip, top-right pit lip.
 // assets/tiles/blocks.png: 80x16 strip: brick, ? block frame A, ? block frame B, used block, hard block.
 // assets/tiles/pipe.png:   32x32: top row is the pipe rim (left, right tiles), bottom row is the body (left, right).
-export const art = { groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null, title: null, enemies: null };
+export const art = { groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null, title: null, enemies: null, hills: null, bushes: null, clouds: null };
 // assets/sprites/chase_big.png: 24x33 frames (one spare row so the bob frame never clips the hair) in a row: stand, run1, run2, jump, then optional run3.
 const CHASE_BIG_FRAMES = ['stand', 'run1', 'run2', 'jump', 'die', 'run3'];
 
@@ -152,6 +152,16 @@ export async function loadTileArt(base = 'assets/tiles/') {
     loadImage('assets/sprites/coin.png'), loadImage('assets/sprites/castle.png'), loadImage('assets/sprites/title.png'),
     loadImage('assets/sprites/enemies.png'),
   ]);
+  // Background pieces: drawn at their native size, except hills, which are doubled so they loom like the original's.
+  const [cloud, bush, hill1, hill2] = await Promise.all(['bg_cloud', 'bg_bush', 'bg_hill1', 'bg_hill2'].map((n) => loadImage(`assets/sprites/${n}.png`)));
+  const doubled = (img) => {
+    const c = makeCanvas(img.width * 2, img.height * 2);
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  };
+  if (cloud) art.clouds = [cloud];
+  if (bush) art.bushes = [bush];
+  if (hill1 && hill2) art.hills = [doubled(hill1), doubled(hill2)];
   // title.png: the name plate for the title screen, drawn centred near the top.
   if (titlePlate) art.title = titlePlate;
   const cutFrames = (img, fw, fh) => {
@@ -234,6 +244,7 @@ export function signSprite(faster) {
 
 // Background pieces
 export function hillSprite(size) {
+  if (art.hills) return art.hills[(size - 1 + art.hills.length) % art.hills.length];
   const key = 'hill' + size;
   let c = cache.get(key);
   if (c) return c;
@@ -257,6 +268,7 @@ export function hillSprite(size) {
 }
 
 export function cloudSprite(n) {
+  if (art.clouds) return art.clouds[n % art.clouds.length];
   const key = 'cloud' + n;
   let c = cache.get(key);
   if (c) return c;
@@ -279,6 +291,7 @@ export function cloudSprite(n) {
 }
 
 export function bushSprite(n) {
+  if (art.bushes) return art.bushes[n % art.bushes.length];
   const key = 'bush' + n;
   let c = cache.get(key);
   if (c) return c;
