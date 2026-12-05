@@ -112,7 +112,7 @@ export const tiles = {
 // assets/tiles/ground.png: 64x16 strip: ground top, ground fill, top-left pit lip, top-right pit lip.
 // assets/tiles/blocks.png: 80x16 strip: brick, ? block frame A, ? block frame B, used block, hard block.
 // assets/tiles/pipe.png:   32x32: top row is the pipe rim (left, right tiles), bottom row is the body (left, right).
-export const art = { groundTopL: null, groundTopR: null, chaseBig: null };
+export const art = { groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null };
 // assets/sprites/chase_big.png: 24x32 frames in a row: stand, run1, run2, jump, then optional run3.
 const CHASE_BIG_FRAMES = ['stand', 'run1', 'run2', 'jump', 'run3'];
 
@@ -147,17 +147,27 @@ export async function loadTileArt(base = 'assets/tiles/') {
     tiles.used = () => used;
     tiles.hard = () => hard;
   }
-  const chaseBig = await loadImage('assets/sprites/chase_big.png');
-  if (chaseBig) {
-    const fw = 24, fh = 32, frames = {};
-    CHASE_BIG_FRAMES.forEach((name, i) => {
-      if ((i + 1) * fw > chaseBig.width) return;
+  const [chaseBig, chaseSmall, coin, castle] = await Promise.all([
+    loadImage('assets/sprites/chase_big.png'), loadImage('assets/sprites/chase_small.png'),
+    loadImage('assets/sprites/coin.png'), loadImage('assets/sprites/castle.png'),
+  ]);
+  const cutFrames = (img, fw, fh) => {
+    const out = [];
+    for (let i = 0; (i + 1) * fw <= img.width; i++) {
       const c = makeCanvas(fw, fh);
-      c.getContext('2d').drawImage(chaseBig, i * fw, 0, fw, fh, 0, 0, fw, fh);
-      frames[name] = c;
-    });
-    art.chaseBig = frames;
-  }
+      c.getContext('2d').drawImage(img, i * fw, 0, fw, fh, 0, 0, fw, fh);
+      out.push(c);
+    }
+    return out;
+  };
+  const named = (list) => Object.fromEntries(list.map((c, i) => [CHASE_BIG_FRAMES[i], c]).filter(([n]) => n));
+  // Chase sheets share one frame order: stand, run1, run2, jump, then optional run3.
+  if (chaseBig) art.chaseBig = named(cutFrames(chaseBig, 24, 32));
+  if (chaseSmall) art.chaseSmall = named(cutFrames(chaseSmall, 16, 16));
+  // coin.png: 16x16 frames, face-on then two narrower spin frames.
+  if (coin) art.coin = cutFrames(coin, 16, 16);
+  // castle.png: any size; drawn standing on the ground row, door at its horizontal centre.
+  if (castle) art.castle = castle;
   if (pipe) {
     const tl = sliceTile(pipe, 0, 0), tr = sliceTile(pipe, 1, 0), bl = sliceTile(pipe, 0, 1), br = sliceTile(pipe, 1, 1);
     tiles.pipeTopL = () => tl; tiles.pipeTopR = () => tr; tiles.pipeL = () => bl; tiles.pipeR = () => br;

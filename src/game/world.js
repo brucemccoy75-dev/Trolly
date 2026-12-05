@@ -33,8 +33,9 @@ export class World {
       }
     }
     this.castleX = this.castleCol * K.TILE;
-    this.castleY = 9 * K.TILE - 80;
-    this.doorX = this.castleX + 40;
+    const castleW = art.castle ? art.castle.width : 80, castleH = art.castle ? art.castle.height : 80;
+    this.castleY = 9 * K.TILE - castleH;
+    this.doorX = this.castleX + castleW / 2;
 
     this.enemies = [];
     this.items = [];
@@ -568,7 +569,7 @@ export class World {
     ctx.fillRect(0, 0, K.VIEW_W, K.VIEW_H);
     this.renderBackground(ctx, cam);
 
-    if (this.castleCol >= 0) ctx.drawImage(castleSprite(), this.castleX - cam, this.castleY);
+    if (this.castleCol >= 0) ctx.drawImage(art.castle || castleSprite(), this.castleX - cam, this.castleY);
 
     const c0 = Math.floor(cam / T), c1 = c0 + Math.ceil(K.VIEW_W / T) + 1;
     const qFrame = Math.floor(this.frame / 8) % 4 === 3 ? 1 : (Math.floor(this.frame / 8) % 4 === 2 ? 2 : 0);
@@ -593,7 +594,7 @@ export class World {
           case '=': img = tiles.platform(); break;
           case 'T': img = (this.tileAt(c - 1, r) === 'T') ? tiles.pipeTopR() : tiles.pipeTopL(); break;
           case 'P': img = (this.tileAt(c - 1, r) === 'P') ? tiles.pipeR() : tiles.pipeL(); break;
-          case 'o': img = sprite(A.COIN[coinFrame], A.PAL_COIN); break;
+          case 'o': img = art.coin ? art.coin[coinFrame] : sprite(A.COIN[coinFrame], A.PAL_COIN); break;
         }
         if (!img) continue;
         let dy = 0;
@@ -661,6 +662,10 @@ export class World {
 
   renderItem(ctx, it, cam) {
     let rows, pal;
+    if (it.kind === 'coinpop' && art.coin) {
+      ctx.drawImage(art.coin[[0, 1, 2, 1][Math.floor(it.t / 3) % 4]], Math.round(it.x - cam), Math.round(it.y));
+      return;
+    }
     switch (it.kind) {
       case 'coinpop': rows = A.COIN[[0, 1, 2, 1][Math.floor(it.t / 3) % 4]]; pal = A.PAL_COIN; break;
       case 'sprout': rows = A.SPROUT; pal = A.PAL_SPROUT; break;
@@ -703,9 +708,9 @@ export class World {
       big = p.growAnim ? phase : !phase;
       if (this.freeze === 1) { p.growAnim = 0; p.shrinkAnim = 0; }
     }
-    // Image art for the grown form, when loaded: frames are centred on the hitbox and may be wider than it.
-    if (big && art.chaseBig && !p.dead) {
-      const f = art.chaseBig;
+    // Image art, when loaded: frames are centred on the hitbox and may be wider than it.
+    const f = big ? art.chaseBig : art.chaseSmall;
+    if (f && !p.dead) {
       let img;
       if (!p.onGround) img = f.jump || f.run1;
       else if (p.vx === 0) img = f.stand || f.run1;
