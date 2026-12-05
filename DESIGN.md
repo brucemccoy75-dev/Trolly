@@ -30,13 +30,13 @@ Nintendo's assets.
 | Rule | Detail |
 |---|---|
 | Movement | Chase always runs forward; never walks backward. Speed set by the level (and by in-level speed zones). |
-| STOP | While held, Chase halts (and so does the camera). Enemies, projectiles and timers keep going. |
-| JUMP | Jump. Variable height by hold duration (SMB-style) — *to confirm*. |
-| Stop Timer | Starts ~10 s per level. Ticks only while STOP is held. 0 → death. |
+| STOP | While held, Chase halts and the camera stops with him. Pressing STOP mid-air does not freeze him: the current jump completes and he falls on the same trajectory, then stays put on landing. Enemies, projectiles and timers keep going. |
+| JUMP | One jump, no double jump. Arc is shaped by current run speed (faster run = longer, flatter arc). Can jump while stopped (vertical hop). |
+| Stop Timer | 10 s per life (refills on death). Ticks only while STOP is held. 0 → death. Refill pickups: maybe later. |
 | Lives | 3 to start. 1-ups from hidden blocks. |
-| Hits | Small Chase: one hit = death. Grown Chase: one hit = shrink back to small (with brief i-frames). |
+| Hits | Small Chase: one hit = death. Grown or Fire Chase: one hit = back to Small (with brief i-frames). |
 | Pits | Falling off the bottom kills regardless of size/power. |
-| Power-ups | **Grow** (take an extra hit), **Fire** (auto-shoots forward on a cadence), **Invulnerability** (short, kills enemies on contact). |
+| Power-ups | **Grow** (take an extra hit), **Fire** (auto-shoots forward every 1.0 s; interval is a single tunable constant and may later vary with other factors), **Invulnerability** (short, kills enemies on contact). |
 | Enemies | Walkers (toward player), Jumpers, Shooters (various projectile patterns). Killed by stomp, fireball, or invulnerable contact. |
 | Coins | Collected along the map. Score + (probably) 100 coins = 1-up. |
 | Level end | Reach the castle. |
@@ -50,8 +50,9 @@ mobile and hide the physics we want to tune by hand. A platformer of this scope 
 reach of hand-rolled code.
 
 ### Rendering
-- Fixed internal resolution (NES-style; exact size is an open question), rendered to an offscreen
-  canvas, then scaled to the device with integer scaling where possible and `image-rendering: pixelated`.
+- **Landscape only.** Widescreen NES-palette look at a fixed internal resolution of about 320×180
+  (16:9, 20×11.25 tiles), rendered to an offscreen canvas, then scaled to the device with integer
+  scaling where possible and `image-rendering: pixelated`. Portrait shows a "rotate your phone" screen.
 - NES-ish palette, 16×16 tiles, 16×16 / 16×32 sprites. Sprite sheets as PNG (original art).
 - Tilemap drawn per visible column only; parallax background layer.
 
@@ -110,6 +111,19 @@ tests/             Playwright smoke tests, level validation
 | 5 | Content: World 1 levels, original art, chiptune audio | World 1 complete and tuned |
 | 6 | Polish: mobile performance, button layout options, haptics, level validator, Playwright tests, Pages deploy | Ships on GitHub Pages |
 
-## 6. Open questions
+## 6. Decisions log
 
-See the conversation. Decisions get recorded here as they are made.
+- 2026-12-05: Landscape only, widescreen internal resolution.
+- 2026-12-05: STOP mid-air lets the jump finish on its trajectory; camera stops with Chase.
+- 2026-12-05: Stop Timer is 10 s per life. Refill pickups deferred.
+- 2026-12-05: Single jump, no double jump, arc shaped by run speed, allowed while stopped.
+- 2026-12-05: Fireball every 1.0 s (tunable constant). Any hit while powered reverts to Small.
+- 2026-12-05: Version 1 scope is level 1-1 only.
+- 2026-12-05: Feel target: tense, but not Flappy Bird tense. Speeds tuned by playtesting.
+- 2026-12-05: Scoring: classic points + coins, 100 coins = 1-up, local high score.
+- 2026-12-05: Repo to be renamed to acceleration-brothers (owner does it in GitHub settings).
+- 2026-12-05: Art: owner is supplying an asset sheet; usability to be assessed before implementation starts.
+
+## 7. Open questions
+
+- Asset sheet: format, tile size, palette, which sprites it covers (Chase small/grown/fire, enemies, tiles, blocks, castle, UI).
