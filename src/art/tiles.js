@@ -112,7 +112,7 @@ export const tiles = {
 // assets/tiles/ground.png: 64x16 strip: ground top, ground fill, top-left pit lip, top-right pit lip.
 // assets/tiles/blocks.png: 80x16 strip: brick, ? block frame A, ? block frame B, used block, hard block.
 // assets/tiles/pipe.png:   32x32: top row is the pipe rim (left, right tiles), bottom row is the body (left, right).
-export const art = { groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null, title: null };
+export const art = { groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null, title: null, enemies: null };
 // assets/sprites/chase_big.png: 24x32 frames in a row: stand, run1, run2, jump, then optional run3.
 const CHASE_BIG_FRAMES = ['stand', 'run1', 'run2', 'jump', 'run3'];
 
@@ -147,9 +147,10 @@ export async function loadTileArt(base = 'assets/tiles/') {
     tiles.used = () => used;
     tiles.hard = () => hard;
   }
-  const [chaseBig, chaseSmall, coin, castle, titlePlate] = await Promise.all([
+  const [chaseBig, chaseSmall, coin, castle, titlePlate, enemies] = await Promise.all([
     loadImage('assets/sprites/chase_big.png'), loadImage('assets/sprites/chase_small.png'),
     loadImage('assets/sprites/coin.png'), loadImage('assets/sprites/castle.png'), loadImage('assets/sprites/title.png'),
+    loadImage('assets/sprites/enemies.png'),
   ]);
   // title.png: the name plate for the title screen, drawn centred near the top.
   if (titlePlate) art.title = titlePlate;
@@ -171,6 +172,11 @@ export async function loadTileArt(base = 'assets/tiles/') {
   if (coin) art.coin = cutFrames(coin, 16, 16);
   // castle.png: any size; drawn standing on the ground row, door at its horizontal centre.
   if (castle) art.castle = castle;
+  // enemies.png: 16x16 frames, all facing left: blob walk1, blob walk2, blob flat, hopper sit, hopper jump, turret.
+  if (enemies) {
+    const f = cutFrames(enemies, 16, 16);
+    if (f.length >= 6) art.enemies = { blobWalk1: f[0], blobWalk2: f[1], blobFlat: f[2], hopperSit: f[3], hopperJump: f[4], turret: f[5] };
+  }
   if (pipe) {
     const tl = sliceTile(pipe, 0, 0), tr = sliceTile(pipe, 1, 0), bl = sliceTile(pipe, 0, 1), br = sliceTile(pipe, 1, 1);
     tiles.pipeTopL = () => tl; tiles.pipeTopR = () => tr; tiles.pipeL = () => bl; tiles.pipeR = () => br;

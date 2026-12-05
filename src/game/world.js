@@ -689,6 +689,24 @@ export class World {
   }
 
   renderEnemy(ctx, e, cam) {
+    const x = Math.round(e.x - cam) - (16 - e.w) / 2, y = Math.round(e.y) - (16 - e.h);
+    const E = art.enemies;
+    if (E) {
+      let img;
+      switch (e.type) {
+        case 'blob': img = e.flat ? E.blobFlat : (Math.floor(this.frame / 8) % 2 ? E.blobWalk1 : E.blobWalk2); break;
+        case 'hopper': img = e.onGround ? E.hopperSit : E.hopperJump; break;
+        case 'turret': case 'lobber': img = E.turret; break;
+      }
+      if (img) {
+        // Frames face left; mirror when walking right, flip upside down when knocked off a bumped block.
+        const flipX = e.dir > 0 && e.type !== 'turret' && e.type !== 'lobber';
+        if (flipX || e.knocked) {
+          ctx.save(); ctx.translate(x + 8, y + 8); ctx.scale(flipX ? -1 : 1, e.knocked ? -1 : 1); ctx.drawImage(img, -8, -8); ctx.restore();
+        } else ctx.drawImage(img, x, y);
+        return;
+      }
+    }
     let rows, pal;
     switch (e.type) {
       case 'blob': rows = e.flat ? A.BLOB.flat : (Math.floor(this.frame / 8) % 2 ? A.BLOB.walk1 : A.BLOB.walk2); pal = A.PAL_BLOB; break;
@@ -697,7 +715,6 @@ export class World {
       case 'lobber': rows = A.TURRET; pal = A.PAL_LOBBER; break;
     }
     const img = sprite(rows, pal);
-    const x = Math.round(e.x - cam) - (16 - e.w) / 2, y = Math.round(e.y) - (16 - e.h);
     if (e.knocked) {
       ctx.save(); ctx.translate(x + 8, y + 8); ctx.scale(1, -1); ctx.drawImage(img, -8, -8); ctx.restore();
     } else ctx.drawImage(img, x, y);
