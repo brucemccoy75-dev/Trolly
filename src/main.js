@@ -119,7 +119,8 @@ function renderTitle() {
     const rows = [A.CHASE_SMALL.run1, A.CHASE_SMALL.run2, A.CHASE_SMALL.run3][Math.floor(title.anim) % 3];
     ctx.drawImage(sprite(rows, A.PAL_CHASE), 60, 8 * K.TILE);
   }
-  ctx.drawImage(sprite(Math.floor(game.sceneTimer / 8) % 2 ? A.BLOB.walk1 : A.BLOB.walk2, A.PAL_BLOB), 230, 8 * K.TILE);
+  if (art.enemies) ctx.drawImage(Math.floor(game.sceneTimer / 8) % 2 ? art.enemies.blobWalk1 : art.enemies.blobWalk2, 230, 8 * K.TILE);
+  else ctx.drawImage(sprite(Math.floor(game.sceneTimer / 8) % 2 ? A.BLOB.walk1 : A.BLOB.walk2, A.PAL_BLOB), 230, 8 * K.TILE);
 
   drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 106, '#fcfcfc');
   if (Math.floor(game.sceneTimer / 30) % 2 === 0) {
