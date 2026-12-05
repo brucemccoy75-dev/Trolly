@@ -4,7 +4,7 @@ import { Audio } from './engine/audio.js';
 import { drawText, drawTextCentered, drawTextShadow, pad, sprite } from './engine/gfx.js';
 import { World } from './game/world.js';
 import { drawHud, drawDebug } from './game/hud.js';
-import level1_1 from './game/levels/level1_1.js';
+import { LEVELS } from './game/levels/index.js';
 import * as A from './art/sprites.js';
 import { tiles, art, hillSprite, cloudSprite, bushSprite, castleSprite, loadTileArt } from './art/tiles.js';
 
@@ -33,6 +33,7 @@ const game = {
   score: 0, coins: 0, lives: K.START_LIVES, hi: 0,
   sceneTimer: 0,
   world: null,
+  levelIndex: 0,
   debug: true, // position stamp on screen while we tune levels; press D to toggle
 
   addScore(n) { this.score += n; },
@@ -58,11 +59,19 @@ function setScene(name) {
   if (name === 'title') audio.stopMusic();
 }
 
-function startGame() {
-  game.score = 0; game.coins = 0; game.lives = K.START_LIVES;
-  game.world = new World(level1_1, game);
+function startLevel(index) {
+  game.levelIndex = index;
+  game.world = new World(LEVELS[index], game);
   setScene('play');
   audio.startMusic();
+}
+function startGame() {
+  game.score = 0; game.coins = 0; game.lives = K.START_LIVES;
+  startLevel(0);
+}
+function nextLevel() {
+  if (game.levelIndex + 1 < LEVELS.length) startLevel(game.levelIndex + 1);
+  else setScene('title');
 }
 
 // mute button
@@ -140,7 +149,7 @@ function renderPlay() {
 // ---- end scenes ----
 function updateEnd() {
   game.sceneTimer++;
-  if (game.sceneTimer > 90 && input.consumeAnyPress()) setScene('title');
+  if (game.sceneTimer > 90 && input.consumeAnyPress()) { if (game.scene === 'clear') nextLevel(); else setScene('title'); }
   else input.consumeAnyPress();
   input.consumeJumpPress();
 }
@@ -158,7 +167,8 @@ function renderClear() {
   drawTextCentered(ctx, 'LEVEL ' + game.world.level.name + ' CLEAR!', K.VIEW_W / 2, 50, '#f8d800', 2);
   drawTextCentered(ctx, 'CASTLE BONUS ' + pad(game.clearBonus, 5), K.VIEW_W / 2, 74, '#fcfcfc');
   drawTextCentered(ctx, 'SCORE ' + pad(game.score, 6), K.VIEW_W / 2, 86, '#fcfcfc');
-  drawTextCentered(ctx, 'MORE LEVELS COMING SOON', K.VIEW_W / 2, 104, '#fce8a0');
+  const last = game.levelIndex + 1 >= LEVELS.length;
+  drawTextCentered(ctx, last ? 'WORLD 1 COMPLETE!' : 'NEXT: WORLD ' + LEVELS[game.levelIndex + 1].name, K.VIEW_W / 2, 104, '#fce8a0');
   if (game.sceneTimer > 90 && Math.floor(game.sceneTimer / 30) % 2 === 0) drawTextCentered(ctx, 'TAP TO CONTINUE', K.VIEW_W / 2, 124, '#fcfcfc');
 }
 
@@ -187,4 +197,4 @@ function frame(now) {
 loadTileArt().then(() => requestAnimationFrame(frame));
 
 // Exposed for tests and tuning from the console.
-window.AB = { game, K, startGame, setScene };
+window.AB = { game, K, startGame, startLevel, setScene, LEVELS };

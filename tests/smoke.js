@@ -65,6 +65,53 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
     w.player.x = w.castleX - 100; w.camX = w.player.x - 80;
     for (let i = 0; i < 400; i++) { await raf(); if (AB.game.scene === 'clear') break; }
     out.clear = AB.game.scene === 'clear';
+
+    // ---- 1-2: the castle ----
+    AB.startLevel(1); w = AB.game.world;
+    out.castleLoads = w.theme === 'castle' && w.platforms.length >= 4;
+    // the elevator in the first lava pool carries Chase up and down
+    const lift = w.platforms[0];
+    const y0 = lift.y;
+    w.spawns.forEach(s => s.done = true);
+    w.player.x = lift.x + 16; w.player.y = lift.y - 16; w.player.vy = 0; w.camX = w.player.x - 80;
+    down('ShiftLeft');
+    let carried = true, moved = false;
+    for (let i = 0; i < 150; i++) { await raf(); if (i > 5 && (!w.player.onGround || Math.abs(w.player.y + 16 - lift.y) > 1)) carried = false; if (lift.y !== y0) moved = true; }
+    out.elevatorMoves = moved;
+    out.ridesElevator = carried && !w.player.dead;
+    // jump off the elevator
+    down('Space'); await raf(); await raf(); up('Space');
+    out.jumpsOffElevator = w.player.vy < 0;
+    up('ShiftLeft');
+    // the horizontal mover carries him sideways while he stands still on it
+    const slide = w.platforms.find(p => p.axis === 'x');
+    w.player.x = slide.x + 16; w.player.y = slide.y - 16; w.player.vy = 0; w.player.vx = 0; w.camX = w.player.x - 80;
+    down('ShiftLeft'); await raf(); await raf();
+    const sx = w.player.x - slide.x, slideStart = slide.x;
+    for (let i = 0; i < 90; i++) await raf();
+    out.moverCarries = Math.abs((w.player.x - slide.x) - sx) < 1 && w.player.onGround && slide.x !== slideStart;
+    up('ShiftLeft');
+    // lava kills
+    w.reset(); w.spawns.forEach(s => s.done = true);
+    w.player.x = 24 * 16; w.camX = w.player.x - 80;
+    for (let i = 0; i < 300; i++) { await raf(); if (w.player.dead) break; }
+    out.lavaDeath = w.player.dead && w.player.deadReason === 'pit';
+    // the gate ends the level, and continuing starts 1-3
+    w.reset(); w.spawns.forEach(s => s.done = true);
+    w.player.x = w.castleX - 100; w.camX = w.player.x - 80;
+    for (let i = 0; i < 400; i++) { await raf(); if (AB.game.scene === 'clear') break; }
+    out.gateClears = AB.game.scene === 'clear';
+    AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
+    out.advancesTo13 = AB.game.scene === 'play' && AB.game.world.level.name === '1-3';
+
+    // ---- 1-3: treetops ----
+    w = AB.game.world; w.spawns.forEach(s => s.done = true);
+    out.treetopsHasMovers = w.platforms.length >= 2 && w.theme === 'overworld';
+    w.player.x = w.castleX - 100; w.camX = w.player.x - 80;
+    for (let i = 0; i < 400; i++) { await raf(); if (AB.game.scene === 'clear') break; }
+    out.treetopsClears = AB.game.scene === 'clear';
+    AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
+    out.endsAtTitle = AB.game.scene === 'title';
     return out;
   });
   await browser.close();

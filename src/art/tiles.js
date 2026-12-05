@@ -194,6 +194,57 @@ export async function loadTileArt(base = 'assets/tiles/') {
   return { ground: !!ground, blocks: !!blocks, pipe: !!pipe };
 }
 
+// Castle exit: a 32x48 stone gate with a dark arch. Chase walks into the arch to finish a castle level.
+export function gateSprite() {
+  let c = cache.get('gate');
+  if (c) return c;
+  c = makeCanvas(32, 48);
+  const ctx = c.getContext('2d');
+  const b = tiles.castleBrick();
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 2; x++) ctx.drawImage(b, x * 16, y * 16);
+  ctx.fillStyle = C.castleLight; ctx.fillRect(0, 0, 32, 2);
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(8, 14, 16, 34); ctx.fillRect(6, 18, 20, 30); ctx.fillRect(10, 11, 12, 3); ctx.fillRect(12, 9, 8, 2);
+  ctx.fillStyle = '#f8b800'; ctx.fillRect(21, 32, 2, 2); // a glint of the key
+  cache.set('gate', c);
+  return c;
+}
+
+// Moving platform, 3 tiles wide and 8 tall. Stone in the castle, wood outside.
+export function elevatorSprite(theme) {
+  const key = 'elevator-' + theme;
+  let c = cache.get(key);
+  if (c) return c;
+  c = makeCanvas(48, 8);
+  const ctx = c.getContext('2d');
+  const stone = theme === 'castle';
+  ctx.fillStyle = stone ? C.castle : C.wood; ctx.fillRect(0, 0, 48, 8);
+  ctx.fillStyle = stone ? C.castleLight : C.woodLight; ctx.fillRect(0, 0, 48, 1);
+  ctx.fillStyle = stone ? C.castleDark : C.woodDark; ctx.fillRect(0, 7, 48, 1);
+  for (let x = 0; x < 48; x += 8) ctx.fillRect(x, 1, 1, 6);
+  ctx.fillRect(47, 0, 1, 8);
+  cache.set(key, c);
+  return c;
+}
+
+// Lava: two frames so the surface shimmers. Drawn in castle pits at the bottom row.
+export function lavaTile(frame) {
+  const key = 'lava' + frame;
+  let c = cache.get(key);
+  if (c) return c;
+  c = makeCanvas(16, 20);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#c83800'; ctx.fillRect(0, 4, 16, 16);
+  ctx.fillStyle = '#f87800'; ctx.fillRect(0, 4, 16, 2);
+  ctx.fillStyle = '#fcbc3c';
+  const wave = frame ? [0, 6, 11] : [3, 9, 14];
+  for (const x of wave) ctx.fillRect(x, 2, 3, 2);
+  ctx.fillStyle = '#f87800';
+  for (const x of (frame ? [4, 12] : [1, 9])) ctx.fillRect(x, 9 + (frame ? 2 : 0), 3, 2);
+  cache.set(key, c);
+  return c;
+}
+
 // 80x80 castle: 5 tiles wide, 5 tall. Door is centered in the bottom two tiles.
 export function castleSprite() {
   let c = cache.get('castle');

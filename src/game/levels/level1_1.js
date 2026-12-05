@@ -1,4 +1,6 @@
-// Level 1-1. Authored as segments of 11 rows; segments are joined left to right.
+import { level } from './format.js';
+
+// Level 1-1. Authored as segments of 11 rows; segments are joined left to right (legend in format.js).
 // Legend (tiles):   # ground top   G ground fill   B brick   ? coin block   M power block (grow/fire)
 //                   S star block   H hidden 1-up (invisible)   x hard block   = platform
 //                   T pipe top (two in a row make one pipe)   P pipe body   o coin   C castle anchor
@@ -151,34 +153,12 @@ const SEG = [
   ],
 ];
 
-function join(segs) {
-  const rows = Array.from({ length: 11 }, () => '');
-  const starts = [];
-  let col = 0;
-  for (const seg of segs) {
-    if (seg.length !== 11) throw new Error('segment must have 11 rows');
-    const w = seg[0].length;
-    for (let r = 0; r < 11; r++) {
-      if (seg[r].length !== w) throw new Error(`segment row ${r} width ${seg[r].length} != ${w}: ${seg[r]}`);
-      rows[r] += seg[r];
-    }
-    starts.push(col);
-    col += w;
-  }
-  return { rows, starts };
-}
 
-const { rows, starts } = join(SEG);
-
-export default {
+export default level({
   name: '1-1',
-  rows,
-  segmentStarts: starts,
+  segs: SEG,
   startCol: 2,
-  // Run speed in px/frame by column; applies from that column onward.
-  // One speed for the whole level for now: the mid-level speed-up felt jarring.
-  // Zones still work; add { col: starts[n], speed: x } entries to bring them back.
-  speedZones: [
-    { col: 0, speed: 1.5 },
-  ],
-};
+  theme: 'overworld',
+  // Run speed in px/frame. One speed for the whole level: the mid-level speed-up felt jarring.
+  speed: 1.5,
+});

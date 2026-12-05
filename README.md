@@ -1,7 +1,16 @@
 # Acceleration Brothers
 
 A mobile-first, NES-styled auto-running platformer. Chase never stops running; you have two
-buttons: **STOP** and **JUMP**. Stopping burns the Stop Timer. Reach the castle.
+controls: **STOP** (hold the left half of the screen) and **JUMP** (tap the right half).
+Stopping burns the Stop Timer. Reach the castle.
+
+World 1 has three levels, played in order:
+
+| Level | Theme | What's new |
+|---|---|---|
+| 1-1 | overworld | the basics: blocks, pipes, pits, the first enemies, the castle |
+| 1-2 | castle | black sky, stone floor, lava in every pit, elevators and a sliding platform over the lava, a gate at the end |
+| 1-3 | treetops | islands and ledges with gaps between them, two movers, more enemies on the high ground |
 
 Plain HTML, CSS and JavaScript (ES modules, Canvas 2D). No build step. See `DESIGN.md` for the plan
 and decisions.
@@ -30,21 +39,32 @@ https://brucemccoy75-dev.github.io/acceleration-brothers/ (after the repo rename
 ## Tests
 
 ```sh
+node tests/level_check.js       # static: every gap in every level is within the measured jump envelope
 python3 -m http.server 8765 &
-node tests/smoke.js   # needs playwright installed
+node tests/smoke.js             # headless play-through of the mechanics and all three levels (Playwright)
+node tests/jump_envelope.js     # prints jump height/distance for tap, medium and full holds
 ```
+
+## Levels
+
+Levels are ASCII segments of 11 rows in `src/game/levels/`, joined left to right. The legend and the
+design limits (how far and how high Chase can jump) are in `src/game/levels/format.js`. Movers are
+single marks: `v` is a 3-wide elevator that rides 2 tiles up and down, `h` a 3-wide platform that
+slides 2 tiles each way. In castle levels every pit is lava and `C` places the exit gate instead of
+the castle. Add a level by creating a file and listing it in `src/game/levels/index.js`.
 
 ## Layout
 
 ```
 index.html                 page + touch zones
-css/style.css              scaling, touch pills, rotate prompt
+css/style.css              scaling, touch zones, rotate prompt
 src/main.js                boot, scenes (title / play / clear / game over), loop
 src/engine/                gfx (sprites, font), input, audio (chiptune synth)
 src/art/                   pixel art data (sprites) and procedural tiles/backgrounds
 src/game/constants.js      every gameplay tunable
 src/game/world.js          simulation: tiles, Chase, enemies, items, camera, render
 src/game/hud.js            HUD and banners
-src/game/levels/           level data (ASCII segments)
-tests/smoke.js             headless Playwright checks
+src/game/levels/           level data (ASCII segments), format.js (legend, joiner), index.js (play order)
+assets/                    image tiles and sprites (override the procedural art at boot)
+tests/                     smoke.js (Playwright), level_check.js (reachability), jump_envelope.js
 ```

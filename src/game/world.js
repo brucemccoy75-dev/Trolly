@@ -2,10 +2,13 @@
 import * as K from './constants.js';
 import { sprite, drawTextShadow } from '../engine/gfx.js';
 import * as A from '../art/sprites.js';
-import { tiles, art, castleSprite, hillSprite, cloudSprite, bushSprite, signSprite } from '../art/tiles.js';
+import { tiles, art, castleSprite, gateSprite, elevatorSprite, lavaTile, hillSprite, cloudSprite, bushSprite, signSprite } from '../art/tiles.js';
 
 const SOLID = new Set(['#', 'G', 'B', '?', 'M', 'S', 'x', '=', 'T', 'P', 'U']);
 const ENEMY_CHARS = { w: 'blob', j: 'hopper', s: 'turret', z: 'lobber' };
+// Moving platforms: 3 tiles wide, 8 px tall; the mark is the leftmost tile. They oscillate 2 tiles each way.
+const MOVER_CHARS = { v: 'y', h: 'x' };
+const MOVER_RANGE = 32, MOVER_SPEED = 0.5;
 
 function overlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -17,6 +20,7 @@ export class World {
     this.game = game;   // { audio, addScore, addCoin, addLife, onDeath, onClear }
     this.cols = level.rows[0].length;
     this.width = this.cols * K.TILE;
+    this.theme = level.theme || 'overworld';
     this.reset();
   }
 
@@ -24,18 +28,26 @@ export class World {
     const L = this.level;
     this.grid = L.rows.map(r => r.split(''));
     this.spawns = [];
+    this.platforms = [];
     this.castleCol = -1;
     for (let r = 0; r < K.ROWS; r++) {
       for (let c = 0; c < this.cols; c++) {
         const ch = this.grid[r][c];
         if (ENEMY_CHARS[ch]) { this.spawns.push({ type: ENEMY_CHARS[ch], col: c, row: r, done: false }); this.grid[r][c] = '.'; }
+        else if (MOVER_CHARS[ch]) {
+          const x = c * K.TILE, y = r * K.TILE;
+          this.platforms.push({ axis: MOVER_CHARS[ch], ox: x, oy: y, x, y, prevY: y, w: 48, h: 8, dx: 0, dy: 0, t: 0 });
+          this.grid[r][c] = '.';
+        }
         else if (ch === 'C') { this.castleCol = c; this.grid[r][c] = '.'; }
       }
     }
     this.castleX = this.castleCol * K.TILE;
-    const castleW = art.castle ? art.castle.width : 80, castleH = art.castle ? art.castle.height : 80;
-    this.castleY = 9 * K.TILE - castleH;
-    this.doorX = this.castleX + castleW / 2;
+    // The exit: the castle outdoors, a gate in castle levels. Chase finishes by walking into its door.
+    const exit = this.exitSprite();
+    this.castleY = 9 * K.TILE - exit.height;
+    this.doorX = this.castleX + exit.width / 2;
+    this.updatePlatforms();
 
     this.enemies = [];
     this.items = [];
@@ -64,6 +76,42 @@ export class World {
   }
 
   // ---- helpers ----
+  exitSprite() { return this.theme === 'castle' ? gateSprite() : (art.castle || castleSprite()); }
+
+  // Movers run on a triangle wave: out 2 tiles, back, and 2 tiles the other way, at a steady speed.
+  updatePlatforms() {
+    const period = 4 * MOVER_RANGE / MOVER_SPEED;
+    for (const pl of this.platforms) {
+      pl.t = (pl.t + 1) % period;
+      const phase = pl.t / period; // 0..1
+      const tri = phase < 0.5 ? phase * 4 - 1 : 3 - phase * 4; // -1..1..-1
+      const nx = pl.axis === 'x' ? pl.ox + Math.round(tri * MOVER_RANGE) : pl.ox;
+      const ny = pl.axis === 'y' ? pl.oy + Math.round(tri * MOVER_RANGE) : pl.oy;
+      pl.prevY = pl.y;
+      pl.dx = nx - pl.x; pl.dy = ny - pl.y;
+      pl.x = nx; pl.y = ny;
+    }
+  }
+
+  // Chase lands on a mover when he comes down onto its top edge, and is carried while he stands on it.
+  ridePlatforms() {
+    const p = this.player;
+    const was = p.platform;
+    p.platform = null;
+    if (p.vy < 0) return;
+    for (const pl of this.platforms) {
+      const overlapX = p.x + p.w > pl.x && p.x < pl.x + pl.w;
+      if (!overlapX) continue;
+      const bottom = p.y + p.h, prevBottom = p.prevY + p.h;
+      const cameDown = prevBottom <= pl.prevY + 1 && bottom >= pl.y;
+      if (cameDown || was === pl) {
+        p.y = pl.y - p.h; p.vy = 0; p.onGround = true; p.platform = pl;
+        p.x += pl.dx;
+        return;
+      }
+    }
+  }
+
   zoneIndexAt(x) {
     let i = 0;
     this.level.speedZones.forEach((z, n) => { if (z.col * K.TILE <= x) i = n; });
@@ -127,6 +175,7 @@ export class World {
     if (p.dead) { this.updateDeath(); return; }
     if (this.clearing) { this.updateClearing(); return; }
 
+    this.updatePlatforms();
     this.updatePlayer(input);
     this.checkSpeedZone();
     this.spawnEnemies();
@@ -197,6 +246,7 @@ export class World {
     p.prevY = p.y;
     const res = this.moveAndCollide(p, true);
     if (res.head) this.hitBlock(res.head.c, res.head.r);
+    this.ridePlatforms();
 
     // Fell into a pit
     if (p.y > K.VIEW_H + 8) { this.kill('pit'); return; }
@@ -576,11 +626,12 @@ export class World {
   render(ctx) {
     const T = K.TILE;
     const cam = Math.round(this.camX);
-    ctx.fillStyle = '#5c94fc';
+    const castle = this.theme === 'castle';
+    ctx.fillStyle = castle ? '#000000' : '#5c94fc';
     ctx.fillRect(0, 0, K.VIEW_W, K.VIEW_H);
-    this.renderBackground(ctx, cam);
+    if (castle) this.renderCastleBackground(ctx, cam); else this.renderBackground(ctx, cam);
 
-    if (this.castleCol >= 0) ctx.drawImage(art.castle || castleSprite(), this.castleX - cam, this.castleY);
+    if (this.castleCol >= 0) ctx.drawImage(this.exitSprite(), this.castleX - cam, this.castleY);
 
     const c0 = Math.floor(cam / T), c1 = c0 + Math.ceil(K.VIEW_W / T) + 1;
     const qFrame = Math.floor(this.frame / 8) % 4 === 3 ? 1 : (Math.floor(this.frame / 8) % 4 === 2 ? 2 : 0);
@@ -592,16 +643,17 @@ export class World {
         let img = null;
         switch (t) {
           case '#':
+            if (castle) { img = tiles.castleBrick(); break; }
             // pit lips: ground top next to a gap gets the rounded edge tile when the art provides one
             if (art.groundTopL && this.tileAt(c - 1, r) === '.' && this.tileAt(c - 1, r + 1) === '.') img = art.groundTopL;
             else if (art.groundTopR && this.tileAt(c + 1, r) === '.' && this.tileAt(c + 1, r + 1) === '.') img = art.groundTopR;
             else img = tiles.ground();
             break;
-          case 'G': img = tiles.groundFill(); break;
+          case 'G': img = castle ? tiles.castleBrick() : tiles.groundFill(); break;
           case 'B': img = tiles.brick(); break;
           case '?': case 'M': case 'S': img = tiles.question(qFrame); break;
           case 'U': img = tiles.used(); break;
-          case 'x': img = tiles.hard(); break;
+          case 'x': img = castle ? tiles.castleBrick() : tiles.hard(); break;
           case '=': img = tiles.platform(); break;
           case 'T': img = (this.tileAt(c - 1, r) === 'T') ? tiles.pipeTopR() : tiles.pipeTopL(); break;
           case 'P': img = (this.tileAt(c - 1, r) === 'P') ? tiles.pipeR() : tiles.pipeL(); break;
@@ -626,6 +678,13 @@ export class World {
       for (let r = 0; r < K.ROWS; r++) if (this.isSolid(zones[i].col - 1, r)) { gy = r * T; break; }
       ctx.drawImage(img, sx - img.width - 2, gy - img.height);
     }
+    if (castle) {
+      // lava fills every pit: any column with nothing at the floor rows
+      const lava = lavaTile(Math.floor(this.frame / 12) % 2);
+      for (let c = c0; c <= c1 && c < this.cols; c++) if (this.tileAt(c, 9) === '.' && this.tileAt(c, 10) === '.') ctx.drawImage(lava, c * T - cam, 10 * T - 4);
+    }
+    const mover = elevatorSprite(this.theme);
+    for (const pl of this.platforms) ctx.drawImage(mover, Math.round(pl.x - cam), Math.round(pl.y));
     for (const it of this.items) this.renderItem(ctx, it, cam);
     for (const e of this.enemies) this.renderEnemy(ctx, e, cam);
     for (const s of this.shots) ctx.drawImage(sprite(s.kind === 'lob' ? A.LOB : A.SHOT, A.PAL_SHOT), Math.round(s.x - cam), Math.round(s.y));
@@ -637,6 +696,21 @@ export class World {
       else ctx.drawImage(sprite(A.PUFF, A.PAL_PUFF), Math.round(pt.x - cam) + 1, Math.round(pt.y) + 1);
     }
     for (const s of this.pops) drawTextShadow(ctx, s.text, Math.round(s.x - cam), Math.round(s.y), s.color || '#fcfcfc');
+  }
+
+  // Castle interior: dim stone pillars and arches far behind the action.
+  renderCastleBackground(ctx, cam) {
+    const off = Math.floor(cam * 0.5), band = 160;
+    const first = Math.floor(off / band) - 1;
+    ctx.fillStyle = '#1c1c24';
+    for (let i = first; i < first + 4; i++) {
+      const x = i * band - off;
+      ctx.fillRect(x + 20, 16, 12, 128);
+      ctx.fillRect(x + 100, 16, 12, 128);
+      ctx.fillRect(x + 20, 16, 92, 6);
+    }
+    ctx.fillStyle = '#121218';
+    for (let i = first; i < first + 4; i++) { const x = i * band - off; ctx.fillRect(x + 48, 40, 36, 56); }
   }
 
   renderBackground(ctx, cam) {

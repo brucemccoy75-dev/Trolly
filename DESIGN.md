@@ -107,7 +107,7 @@ tests/             Playwright smoke tests, level validation
 | 1 | Engine core: internal-res renderer, tilemap, collision, Chase auto-run / STOP / JUMP physics, camera, test level | Chase runs, stops and jumps through a hand-made test level on phone and desktop |
 | 2 | Hazards: pits, 3 enemy types, stomp kill, death, lives, Stop Timer, HUD | A full "1-1" is playable start to castle with lose conditions |
 | 3 | Pickups: coins, ?-blocks, hidden blocks, Grow / Fire / Invulnerability, 1-ups | All power-up interactions and downgrades work |
-| 4 | Flow: title, level clear (castle), game over, progression, speed zones, save | Can play through a multi-level world end to end |
+| 4 | Flow: title, level clear (castle), game over, progression, speed zones, save | Can play through a multi-level world end to end (done: 1-1 to 1-3 chain) |
 | 5 | Content: World 1 levels, original art, chiptune audio | World 1 complete and tuned |
 | 6 | Polish: mobile performance, button layout options, haptics, level validator, Playwright tests, Pages deploy | Ships on GitHub Pages |
 
@@ -131,6 +131,12 @@ tests/             Playwright smoke tests, level validation
 - 2026-12-05: Art pipeline: owner generates tiles (any size, JPEG ok); Claude recovers the native pixel grid, cuts 16x16 tiles, snaps them to a shared palette and ships them as a PNG strip under assets/tiles/. Image tiles override the procedural ones at boot; procedural stays as the fallback.
 - 2026-12-05: Level 1-1 runs at one speed. The mid-level speed-up was too jarring; the zone system stays for later levels.
 - 2026-12-05: Dev aid: on-screen position stamp (segment, column, x, y) shown during play; D toggles it.
+- 2026-12-05: Jump envelope measured headlessly (tests/jump_envelope.js) at run speed 1.5: full hold 4 tiles high and about 4.7 tiles far at the same height; standing jump 3.4 high and 3.3 far. Design limits derived from it: gaps at most 3 tiles, steps up at most 2 tiles, and a 1-tile gap when climbing 3 or 4. tests/level_check.js enforces these on every level from the ASCII data.
+- 2026-12-05: World 1 is three levels, chained: clearing one starts the next with score, coins and lives carried over; clearing 1-3 returns to the title. Levels share a format module (legend, joiner) and are listed in play order in levels/index.js.
+- 2026-12-05: Level 1-2 is the castle: black sky with dim stone pillars far behind, castle-brick floor and ceiling, lava drawn in every pit (same death as a pit), and a 32x48 gate as the exit. Enemies lean on hoppers, lobbers and turrets.
+- 2026-12-05: Moving platforms: marks `v` (elevator) and `h` (slider) in the level grid. Each is 3 tiles wide and 8 px tall and runs a triangle wave 2 tiles out and back at 0.5 px per frame, so the whole level breathes on one clock. Chase lands on one only when coming down onto its top edge, is carried with it while standing, and can jump off. He passes through from below. Stopping on an elevator to wait for it is the intended use of STOP in 1-2.
+- 2026-12-05: Level 1-3 is the treetops: grass-topped islands and pillars of varying height with 2- and 3-tile gaps, wooden ledges to climb, one slider across a 7-tile gap, one elevator up to a turret island, blobs on the wider pillars, the castle at the end.
+- 2026-12-05: Touch pills removed: the two screen halves are the controls, and the title screen says so in large text on each side. Keyboard users see the key names instead.
 
 ## 7. Open questions
 
