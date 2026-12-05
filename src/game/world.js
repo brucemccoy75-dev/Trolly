@@ -508,7 +508,8 @@ export class World {
         this.game.addScore(K.SCORE.stomp);
         this.pops.push({ x: e.x, y: e.y, text: String(K.SCORE.stomp), t: 40 });
         au.stomp();
-      } else {
+      } else if (e.type !== 'turret' && e.type !== 'lobber') {
+        // Stationary shooters are harmless to touch (like the original's cannons): only their shots hurt.
         this.hurt();
       }
     }

@@ -4,7 +4,7 @@ import { level } from './format.js';
 // Row 0 is a stone ceiling (decorative: Chase's best jump tops out at row 4).
 // Legend in format.js. Elevators (v) ride 2 tiles up and down from the mark; movers (h) slide 2 tiles each way.
 const SEG = [
-  // 0: start — a quiet stretch to show the look, a hopper, coins up by the ceiling
+  // 0: start — a quiet stretch to show the look, a power-up block, a hopper, coins up by the ceiling
   [
     'xxxxxxxxxxxxxxxxxxxxxx',
     '......................',
@@ -12,7 +12,7 @@ const SEG = [
     '......................',
     '......................',
     '..........ooo.........',
-    '......................',
+    '.............M........',
     '......................',
     '..............j.......',
     '######################',
@@ -46,7 +46,7 @@ const SEG = [
     '##########################',
     'GGGGGGGGGGGGGGGGGGGGGGGGGG',
   ],
-  // 3: the long lava pool (9 wide): two elevators, out of phase, with a stone pillar between
+  // 3: the long lava pool (9 wide): two elevators, out of phase, with a stone pillar between; a power-up on the far bank
   [
     'xxxxxxxxxxxxxxxxxxxxxxxxxx',
     '..........................',
@@ -54,7 +54,7 @@ const SEG = [
     '..........................',
     '..........................',
     '..........................',
-    '..........v...............',
+    '..........v..........M....',
     '.....v..............o.....',
     '..............x...........',
     '####..........x...########',
@@ -74,7 +74,7 @@ const SEG = [
     '####.......###############',
     'GGGG.......GGGGGGGGGGGGGGG',
   ],
-  // 5: pillars over lava, 2-wide gaps, a hopper and a lobber on the wide ones
+  // 5: pillars over lava, 2-wide gaps, a hopper and a lobber on the wide ones, a power-up over the wide island
   [
     'xxxxxxxxxxxxxxxxxxxxxxxxxxxx',
     '............................',
@@ -82,7 +82,7 @@ const SEG = [
     '............................',
     '............................',
     '............................',
-    '............................',
+    '............M...............',
     '............................',
     '......j.....z...............',
     '###..###..######..###..#####',

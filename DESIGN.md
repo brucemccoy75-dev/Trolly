@@ -163,3 +163,13 @@ sheet of 16x22 frames drawn bottom-aligned over the 16 px item box; only the flo
 so its face stays readable. While a power-up rises out of a block, only the part above the block's top is
 drawn. The procedural sprites remain as the fallback if the sheet is missing.
 
+### Shooters are safe to touch
+Turrets and lobbers sit on walls and ledges, so climbing past one meant brushing it, and brushing it was
+a hit. Like the original's cannons they no longer hurt on contact: only their shots do. A stomp still kills
+them, which keeps the "bump the block under it" trick from 1-1 meaningful.
+
+### 1-2 power-ups
+The castle had no power-up blocks, so every mistake was a life. Three `M` blocks now sit on the block row:
+over the opening hopper, on the far bank of the long lava pool, and over the wide island before the second
+lobber. Grown Chase gets the fire flower there, which also makes the shooters killable from range.
+

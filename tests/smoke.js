@@ -113,6 +113,19 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
     AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
     out.endsAtTitle = AB.game.scene === 'title';
 
+    // ---- stationary shooters are harmless to touch: walking into the 1-2 lobber costs nothing ----
+    AB.startLevel(1);
+    {
+      const w = AB.game.world, p = w.player, sp = w.spawns.find((e) => e.type === 'lobber');
+      p.x = sp.col * 16 - 48; p.y = sp.row * 16; p.vy = 0; w.camX = p.x - 40; w.spawnEnemies();
+      const lob = w.enemies.find((e) => e.type === 'lobber'); p.x = lob.x - 20; p.y = lob.y;
+      w.shots.length = 0; const lives = AB.game.lives, big = p.big;
+      for (let i = 0; i < 40; i++) { w.shots.length = 0; await raf(); }
+      out.shooterSafeToTouch = AB.game.lives === lives && p.big === big && !p.dead && lob.alive;
+    }
+    // ---- 1-2 has power-up blocks ----
+    out.castleHasPowerups = AB.game.world.grid.reduce((n, row) => n + row.filter((t) => t === 'M').length, 0) >= 3;
+
     // ---- continue: a lost game on 1-2 can be resumed there with fresh lives ----
     AB.startLevel(1); AB.game.lives = 0; AB.game.world.kill('enemy');
     for (let i = 0; i < 200; i++) { await raf(); if (AB.game.scene === 'gameover') break; }
