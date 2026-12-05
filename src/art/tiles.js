@@ -1,0 +1,204 @@
+// Procedurally drawn 16x16 tiles, the castle and background pieces. Drawn once, cached.
+import { makeCanvas, drawText } from '../engine/gfx.js';
+import { TILE } from '../game/constants.js';
+
+const cache = new Map();
+
+function tile(key, draw) {
+  let c = cache.get(key);
+  if (c) return c;
+  c = makeCanvas(TILE, TILE);
+  draw(c.getContext('2d'));
+  cache.set(key, c);
+  return c;
+}
+
+const C = {
+  groundLight: '#e49050', ground: '#c84c0c', groundDark: '#3c1800',
+  brick: '#c84c0c', brickLight: '#e45c10', brickDark: '#000000', mortar: '#3c1800',
+  q: '#f8b800', qLight: '#fce8a0', qDark: '#a84c00', qText: '#000000',
+  used: '#8c5020', usedDark: '#3c1800',
+  hard: '#a0a0a0', hardLight: '#e4e4e4', hardDark: '#505050',
+  pipe: '#00a800', pipeLight: '#b8f818', pipeDark: '#004000',
+  wood: '#d8a060', woodDark: '#8c5020', woodLight: '#f8d8a0',
+  castle: '#a0a0a0', castleDark: '#505050', castleLight: '#d8d8d8',
+};
+
+function bricks(ctx, base, light, dark, offset) {
+  ctx.fillStyle = base; ctx.fillRect(0, 0, 16, 16);
+  ctx.fillStyle = dark;
+  ctx.fillRect(0, 7, 16, 1); ctx.fillRect(0, 15, 16, 1);
+  const o = offset ? 4 : 0;
+  ctx.fillRect((8 + o) % 16, 0, 1, 7); ctx.fillRect((0 + o) % 16, 8, 1, 7);
+  ctx.fillStyle = light;
+  ctx.fillRect((9 + o) % 16, 0, 7, 1); ctx.fillRect((1 + o) % 16, 8, 7, 1);
+  ctx.fillRect((o + 0) % 16, 0, 7, 1); ctx.fillRect((o + 9) % 16, 8, 7, 1);
+}
+
+export const tiles = {
+  ground: () => tile('ground', (ctx) => {
+    // rounded cobbles on a dark bed
+    ctx.fillStyle = C.groundDark; ctx.fillRect(0, 0, 16, 16);
+    const stone = (x, y, w, h) => {
+      ctx.fillStyle = C.ground; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = C.groundLight; ctx.fillRect(x + 1, y, w - 2, 1); ctx.fillRect(x, y + 1, 1, h - 2);
+      ctx.fillStyle = C.groundDark; ctx.fillRect(x, y, 1, 1); ctx.fillRect(x + w - 1, y, 1, 1); ctx.fillRect(x, y + h - 1, 1, 1); ctx.fillRect(x + w - 1, y + h - 1, 1, 1);
+    };
+    stone(0, 0, 8, 8); stone(8, 0, 8, 8); stone(0, 8, 8, 8); stone(8, 8, 8, 8);
+    ctx.fillStyle = C.groundDark; ctx.fillRect(0, 7, 16, 1); ctx.fillRect(7, 0, 1, 16); ctx.fillRect(0, 15, 16, 1); ctx.fillRect(15, 0, 1, 16);
+  }),
+  groundFill: () => tile('groundFill', (ctx) => {
+    ctx.fillStyle = C.groundDark; ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = C.ground;
+    ctx.fillRect(1, 1, 6, 6); ctx.fillRect(9, 1, 6, 6); ctx.fillRect(1, 9, 6, 6); ctx.fillRect(9, 9, 6, 6);
+    ctx.fillStyle = C.groundLight;
+    ctx.fillRect(2, 1, 4, 1); ctx.fillRect(10, 1, 4, 1); ctx.fillRect(2, 9, 4, 1); ctx.fillRect(10, 9, 4, 1);
+  }),
+  brick: () => tile('brick', (ctx) => bricks(ctx, C.brick, C.brickLight, C.brickDark, false)),
+  question: (frame) => tile('q' + frame, (ctx) => {
+    ctx.fillStyle = C.q; ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = C.qDark; ctx.fillRect(0, 15, 16, 1); ctx.fillRect(15, 0, 1, 16);
+    ctx.fillStyle = C.qLight; ctx.fillRect(0, 0, 16, 1); ctx.fillRect(0, 0, 1, 16);
+    ctx.fillStyle = C.qText;
+    ctx.fillRect(1, 1, 1, 1); ctx.fillRect(14, 1, 1, 1); ctx.fillRect(1, 14, 1, 1); ctx.fillRect(14, 14, 1, 1);
+    const glow = [C.qText, C.qDark, C.qText][frame % 3];
+    drawText(ctx, '?', 5, 4, glow, 1);
+    ctx.fillRect(6, 9, 1, 1); ctx.fillRect(7, 11, 1, 1);
+  }),
+  used: () => tile('used', (ctx) => {
+    ctx.fillStyle = C.used; ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = C.usedDark; ctx.fillRect(0, 15, 16, 1); ctx.fillRect(15, 0, 1, 16);
+    ctx.fillRect(1, 1, 1, 1); ctx.fillRect(13, 1, 1, 1); ctx.fillRect(1, 13, 1, 1); ctx.fillRect(13, 13, 1, 1);
+    ctx.fillStyle = C.groundLight; ctx.fillRect(0, 0, 15, 1); ctx.fillRect(0, 0, 1, 15);
+  }),
+  hard: () => tile('hard', (ctx) => {
+    ctx.fillStyle = C.hard; ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = C.hardDark; ctx.fillRect(0, 15, 16, 1); ctx.fillRect(15, 0, 1, 16);
+    ctx.fillStyle = C.hardLight; ctx.fillRect(0, 0, 15, 1); ctx.fillRect(0, 0, 1, 15);
+    ctx.fillStyle = C.hardDark; ctx.fillRect(3, 3, 10, 10);
+    ctx.fillStyle = C.hard; ctx.fillRect(4, 4, 9, 9);
+  }),
+  platform: () => tile('platform', (ctx) => {
+    ctx.fillStyle = C.wood; ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = C.woodLight; ctx.fillRect(0, 0, 16, 1);
+    ctx.fillStyle = C.woodDark; ctx.fillRect(0, 15, 16, 1); ctx.fillRect(0, 7, 16, 1);
+    ctx.fillRect(5, 1, 1, 6); ctx.fillRect(11, 1, 1, 6); ctx.fillRect(2, 8, 1, 7); ctx.fillRect(8, 8, 1, 7); ctx.fillRect(14, 8, 1, 7);
+  }),
+  pipeTopL: () => tile('pipeTopL', (ctx) => {
+    ctx.fillStyle = C.pipe; ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = C.pipeDark; ctx.fillRect(0, 0, 1, 16); ctx.fillRect(0, 15, 16, 1); ctx.fillRect(0, 0, 16, 1);
+    ctx.fillStyle = C.pipeLight; ctx.fillRect(2, 1, 2, 14); ctx.fillRect(6, 1, 1, 14);
+  }),
+  pipeTopR: () => tile('pipeTopR', (ctx) => {
+    ctx.fillStyle = C.pipe; ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = C.pipeDark; ctx.fillRect(15, 0, 1, 16); ctx.fillRect(0, 15, 16, 1); ctx.fillRect(0, 0, 16, 1);
+    ctx.fillRect(10, 1, 3, 14);
+  }),
+  pipeL: () => tile('pipeL', (ctx) => {
+    ctx.fillStyle = '#5c94fc'; ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = C.pipe; ctx.fillRect(2, 0, 14, 16);
+    ctx.fillStyle = C.pipeDark; ctx.fillRect(2, 0, 1, 16);
+    ctx.fillStyle = C.pipeLight; ctx.fillRect(4, 0, 2, 16); ctx.fillRect(8, 0, 1, 16);
+  }),
+  pipeR: () => tile('pipeR', (ctx) => {
+    ctx.fillStyle = '#5c94fc'; ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = C.pipe; ctx.fillRect(0, 0, 14, 16);
+    ctx.fillStyle = C.pipeDark; ctx.fillRect(13, 0, 1, 16); ctx.fillRect(9, 0, 3, 16);
+  }),
+  castleBrick: () => tile('castleBrick', (ctx) => bricks(ctx, C.castle, C.castleLight, C.castleDark, false)),
+};
+
+// 80x80 castle: 5 tiles wide, 5 tall. Door is centered in the bottom two tiles.
+export function castleSprite() {
+  let c = cache.get('castle');
+  if (c) return c;
+  c = makeCanvas(80, 80);
+  const ctx = c.getContext('2d');
+  const b = tiles.castleBrick();
+  // lower body 5 wide x 3 tall
+  for (let y = 2; y < 5; y++) for (let x = 0; x < 5; x++) ctx.drawImage(b, x * 16, y * 16);
+  // upper tower 3 wide x 2 tall
+  for (let y = 0; y < 2; y++) for (let x = 1; x < 4; x++) ctx.drawImage(b, x * 16, y * 16);
+  // battlements
+  ctx.fillStyle = C.castleDark;
+  for (let x = 0; x < 5; x++) { ctx.fillRect(x * 16 + 4, 32, 8, 4); }
+  for (let x = 1; x < 4; x++) { ctx.fillRect(x * 16 + 4, 0, 8, 4); }
+  ctx.fillStyle = '#5c94fc';
+  for (let x = 0; x < 5; x++) { ctx.fillRect(x * 16, 32, 4, 4); ctx.fillRect(x * 16 + 12, 32, 4, 4); }
+  for (let x = 1; x < 4; x++) { ctx.fillRect(x * 16, 0, 4, 4); ctx.fillRect(x * 16 + 12, 0, 4, 4); }
+  ctx.fillRect(0, 0, 16, 32); ctx.fillRect(64, 0, 16, 32);
+  // windows
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(22, 10, 4, 8); ctx.fillRect(54, 10, 4, 8);
+  ctx.fillRect(10, 44, 4, 8); ctx.fillRect(66, 44, 4, 8);
+  // door
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(32, 48, 16, 32);
+  ctx.fillRect(34, 44, 12, 4); ctx.fillRect(36, 42, 8, 2);
+  // flag
+  ctx.fillStyle = '#d8d8d8'; ctx.fillRect(39, -0, 1, 0);
+  cache.set('castle', c);
+  return c;
+}
+
+// Background pieces
+export function hillSprite(size) {
+  const key = 'hill' + size;
+  let c = cache.get(key);
+  if (c) return c;
+  const h = 24 + size * 16, w = h * 2 + 16;
+  c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+  // stepped dome: rows get wider toward the bottom, 2px steps for a pixel look
+  ctx.fillStyle = '#00a800';
+  for (let y = 0; y < h; y += 2) {
+    const t = y / h;
+    const half = Math.round((w / 2) * Math.sqrt(1 - (1 - t) * (1 - t)));
+    ctx.fillRect(Math.round(w / 2 - half), y, half * 2, 2);
+  }
+  ctx.fillStyle = '#005800';
+  ctx.fillRect(0, h - 2, w, 2);
+  // dark speckles
+  const pts = [[0.5, 0.25], [0.42, 0.45], [0.58, 0.45], [0.5, 0.65], [0.36, 0.7], [0.64, 0.7]];
+  for (const [px, py] of pts) ctx.fillRect(Math.round(px * w), Math.round(py * h), 2, 2);
+  cache.set(key, c);
+  return c;
+}
+
+export function cloudSprite(n) {
+  const key = 'cloud' + n;
+  let c = cache.get(key);
+  if (c) return c;
+  const w = 16 * (n + 1) + 8, h = 24;
+  c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fcfcfc';
+  for (let i = 0; i <= n; i++) {
+    ctx.fillRect(4 + i * 16, 8, 16, 12);
+    ctx.fillRect(8 + i * 16, 4, 8, 4);
+    ctx.fillRect(6 + i * 16, 6, 12, 2);
+  }
+  ctx.fillRect(0, 12, w, 6);
+  ctx.fillStyle = '#5c94fc';
+  ctx.fillRect(0, 18, w, 6);
+  ctx.fillStyle = '#fcfcfc';
+  ctx.fillRect(2, 18, w - 4, 2);
+  cache.set(key, c);
+  return c;
+}
+
+export function bushSprite(n) {
+  const key = 'bush' + n;
+  let c = cache.get(key);
+  if (c) return c;
+  const w = 16 * (n + 1) + 8, h = 16;
+  c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#00a800';
+  for (let i = 0; i <= n; i++) { ctx.fillRect(4 + i * 16, 4, 16, 12); ctx.fillRect(8 + i * 16, 0, 8, 4); }
+  ctx.fillRect(0, 10, w, 6);
+  ctx.fillStyle = '#b8f818';
+  for (let i = 0; i <= n; i++) ctx.fillRect(9 + i * 16, 3, 3, 3);
+  cache.set(key, c);
+  return c;
+}

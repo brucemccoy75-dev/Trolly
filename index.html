@@ -2,22 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trolly</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Acceleration Brothers</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main class="wrap">
-    <header class="hud">
-      <h1>Trolly</h1>
-      <div class="stats">
-        <span>Score <strong id="score">0</strong></span>
-        <span>FPS <strong id="fps">0</strong></span>
-      </div>
-    </header>
-    <canvas id="game" width="800" height="450" aria-label="Trolly game canvas"></canvas>
-    <p class="help">Arrow keys / WASD to move. Space to pause. Tap or drag on touch screens.</p>
-  </main>
-  <script src="js/game.js"></script>
+  <div id="stage">
+    <canvas id="game" width="320" height="176" aria-label="Acceleration Brothers"></canvas>
+    <div id="touch" aria-hidden="true">
+      <div class="zone" id="zone-stop"><div class="pill">STOP</div></div>
+      <div class="zone" id="zone-jump"><div class="pill">JUMP</div></div>
+    </div>
+    <button id="mute" type="button" aria-label="Toggle sound">♪</button>
+  </div>
+  <div id="rotate">
+    <div class="phone"></div>
+    <p>Rotate your phone to landscape</p>
+  </div>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,675 @@
+// The level simulation: tiles, Chase, enemies, items, projectiles, camera and rendering.
+import * as K from './constants.js';
+import { sprite, drawTextShadow } from '../engine/gfx.js';
+import * as A from '../art/sprites.js';
+import { tiles, castleSprite, hillSprite, cloudSprite, bushSprite } from '../art/tiles.js';
+
+const SOLID = new Set(['#', 'G', 'B', '?', 'M', 'S', 'x', '=', 'T', 'P', 'U']);
+const ENEMY_CHARS = { w: 'blob', j: 'hopper', s: 'turret', z: 'lobber' };
+
+function overlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+export class World {
+  constructor(level, game) {
+    this.level = level;
+    this.game = game;   // { audio, addScore, addCoin, addLife, onDeath, onClear }
+    this.cols = level.rows[0].length;
+    this.width = this.cols * K.TILE;
+    this.reset();
+  }
+
+  reset() {
+    const L = this.level;
+    this.grid = L.rows.map(r => r.split(''));
+    this.spawns = [];
+    this.castleCol = -1;
+    for (let r = 0; r < K.ROWS; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const ch = this.grid[r][c];
+        if (ENEMY_CHARS[ch]) { this.spawns.push({ type: ENEMY_CHARS[ch], col: c, row: r, done: false }); this.grid[r][c] = '.'; }
+        else if (ch === 'C') { this.castleCol = c; this.grid[r][c] = '.'; }
+      }
+    }
+    this.castleX = this.castleCol * K.TILE;
+    this.castleY = 9 * K.TILE - 80;
+    this.doorX = this.castleX + 40;
+
+    this.enemies = [];
+    this.items = [];
+    this.fireballs = [];
+    this.shots = [];
+    this.particles = [];
+    this.pops = [];
+    this.bumps = [];
+    this.frame = 0;
+    this.freeze = 0;
+    this.clearing = 0;
+    this.stopTimer = K.STOP_TIMER_SECONDS;
+    this.stopHeld = false;
+    this.lastTick = Math.ceil(this.stopTimer);
+
+    const px = L.startCol * K.TILE + 2;
+    this.player = {
+      x: px, y: 8 * K.TILE, w: 12, h: 16, vx: 0, vy: 0, prevY: 8 * K.TILE,
+      onGround: true, big: false, fire: false, star: 0, iframes: 0,
+      jumpFrames: 0, anim: 0, dead: false, deadTimer: 0, fireCooldown: 0, growAnim: 0, shrinkAnim: 0,
+      hidden: false,
+    };
+    this.camX = 0;
+  }
+
+  // ---- helpers ----
+  speedAt(x) {
+    let s = this.level.speedZones[0].speed;
+    for (const z of this.level.speedZones) if (z.col * K.TILE <= x) s = z.speed;
+    return s;
+  }
+  tileAt(c, r) {
+    if (c < 0) return '#';
+    if (r < 0 || r >= K.ROWS || c >= this.cols) return '.';
+    return this.grid[r][c];
+  }
+  isSolid(c, r, forPlayerHead = false) {
+    const t = this.tileAt(c, r);
+    return SOLID.has(t) || (forPlayerHead && t === 'H');
+  }
+
+  // Move an AABB entity through the tile grid. Returns { wall, head, ground }.
+  moveAndCollide(e, isPlayer = false) {
+    const res = { wall: 0, head: null, landed: false };
+    const T = K.TILE;
+    // horizontal
+    e.x += e.vx;
+    if (e.vx !== 0) {
+      const top = Math.floor(e.y / T), bottom = Math.floor((e.y + e.h - 1) / T);
+      if (e.vx > 0) {
+        const c = Math.floor((e.x + e.w - 1) / T);
+        for (let r = top; r <= bottom; r++) if (this.isSolid(c, r)) { e.x = c * T - e.w; e.vx = 0; res.wall = 1; break; }
+      } else {
+        const c = Math.floor(e.x / T);
+        for (let r = top; r <= bottom; r++) if (this.isSolid(c, r)) { e.x = (c + 1) * T; e.vx = 0; res.wall = -1; break; }
+      }
+    }
+    // vertical
+    const wasOnGround = e.onGround;
+    e.y += e.vy;
+    e.onGround = false;
+    const left = Math.floor(e.x / T), right = Math.floor((e.x + e.w - 1) / T);
+    if (e.vy >= 0) {
+      // Test the row the feet rest on (the pixel just below the hitbox), so a standing entity stays grounded.
+      const r = Math.floor((e.y + e.h) / T);
+      for (let c = left; c <= right; c++) if (this.isSolid(c, r)) { e.y = r * T - e.h; e.vy = 0; e.onGround = true; res.landed = !wasOnGround; break; }
+    } else {
+      const r = Math.floor(e.y / T);
+      let best = null, bestD = 1e9;
+      const cx = e.x + e.w / 2;
+      for (let c = left; c <= right; c++) if (this.isSolid(c, r, isPlayer)) {
+        const d = Math.abs(c * T + T / 2 - cx);
+        if (d < bestD) { bestD = d; best = c; }
+      }
+      if (best !== null) { e.y = (r + 1) * T; e.vy = 0; res.head = { c: best, r }; }
+    }
+    return res;
+  }
+
+  // ---- update ----
+  update(input) {
+    this.frame++;
+    this.game.audio.update();
+    if (this.freeze > 0) { this.freeze--; return; }
+    const p = this.player;
+    if (p.dead) { this.updateDeath(); return; }
+    if (this.clearing) { this.updateClearing(); return; }
+
+    this.updatePlayer(input);
+    this.spawnEnemies();
+    for (const e of this.enemies) this.updateEnemy(e);
+    for (const it of this.items) this.updateItem(it);
+    for (const f of this.fireballs) this.updateFireball(f);
+    for (const s of this.shots) this.updateShot(s);
+    this.updateEffects();
+    this.collisions();
+    this.cleanup();
+    this.updateCamera();
+
+    if (p.x + p.w / 2 >= this.doorX - 6 && this.castleCol >= 0) this.startClear();
+  }
+
+  updatePlayer(input) {
+    const p = this.player;
+    const speed = this.speedAt(p.x);
+    const stop = input.stop;
+    this.stopHeld = stop;
+
+    // Stop Timer only burns while STOP is held.
+    if (stop) {
+      this.stopTimer -= 1 / 60;
+      const whole = Math.ceil(this.stopTimer);
+      if (whole < this.lastTick && whole <= 3 && whole > 0) this.game.audio.tick();
+      this.lastTick = whole;
+      if (this.stopTimer <= 0) { this.stopTimer = 0; this.kill('timeout'); return; }
+    }
+
+    // Horizontal: on the ground STOP halts instantly; otherwise accelerate to run speed.
+    if (p.onGround) {
+      if (stop) p.vx = 0;
+      else p.vx = Math.min(speed, p.vx + K.RUN_ACCEL);
+    } else if (!stop) {
+      p.vx = p.vx < speed ? Math.min(speed, p.vx + K.AIR_ACCEL) : Math.max(speed, p.vx - K.AIR_ACCEL);
+    }
+    if (p.vx > 0) p.anim += p.vx * 0.12; else p.anim = 0;
+
+    // Jump
+    if (input.consumeJumpPress() && p.onGround) {
+      p.vy = -(K.JUMP_VY_BASE + K.JUMP_VY_PER_SPEED * p.vx);
+      p.jumpFrames = 0;
+      p.onGround = false;
+      this.game.audio.jump();
+    }
+    if (p.vy < 0 && input.jump && p.jumpFrames < K.JUMP_HOLD_FRAMES) { p.vy += K.GRAVITY_HOLD; p.jumpFrames++; }
+    else p.vy += K.GRAVITY;
+    if (p.vy > K.MAX_FALL) p.vy = K.MAX_FALL;
+
+    p.prevY = p.y;
+    const res = this.moveAndCollide(p, true);
+    if (res.head) this.hitBlock(res.head.c, res.head.r);
+
+    // Fell into a pit
+    if (p.y > K.VIEW_H + 8) { this.kill('pit'); return; }
+
+    // Timers
+    if (p.iframes > 0) p.iframes--;
+    if (p.star > 0) p.star--;
+
+    // Fire power auto-shoots forward.
+    if (p.fire) {
+      if (p.fireCooldown > 0) p.fireCooldown--;
+      if (p.fireCooldown === 0 && this.fireballs.length < K.FIREBALL_MAX) {
+        this.fireballs.push({ x: p.x + p.w, y: p.y + (p.big ? 12 : 4), w: 8, h: 8, vx: K.FIREBALL_SPEED + speed, vy: 1, alive: true });
+        p.fireCooldown = K.FIRE_INTERVAL_FRAMES;
+        this.game.audio.fireball();
+      }
+    }
+
+    // Coins lying in the level
+    const T = K.TILE;
+    for (let r = Math.floor(p.y / T); r <= Math.floor((p.y + p.h - 1) / T); r++) {
+      for (let c = Math.floor(p.x / T); c <= Math.floor((p.x + p.w - 1) / T); c++) {
+        if (this.tileAt(c, r) === 'o') {
+          this.grid[r][c] = '.';
+          this.collectCoin(c * T + 4, r * T);
+        }
+      }
+    }
+  }
+
+  collectCoin(x, y) {
+    this.game.addCoin();
+    this.game.addScore(K.SCORE.coin);
+    this.game.audio.coin();
+    this.pops.push({ x, y, text: String(K.SCORE.coin), t: 40 });
+  }
+
+  hitBlock(c, r) {
+    const t = this.grid[r][c];
+    const T = K.TILE, x = c * T, y = r * T;
+    const p = this.player;
+    const au = this.game.audio;
+    switch (t) {
+      case '?':
+        this.grid[r][c] = 'U';
+        this.bumps.push({ c, r, t: 10 });
+        this.items.push({ kind: 'coinpop', x: x + 4, y: y - 8, vy: -4.5, t: 0, w: 8, h: 8, alive: true });
+        au.coin();
+        this.game.addCoin();
+        this.game.addScore(K.SCORE.coin);
+        break;
+      case 'M':
+        this.grid[r][c] = 'U';
+        this.bumps.push({ c, r, t: 10 });
+        this.items.push({ kind: p.big ? 'bud' : 'sprout', x, y, w: 16, h: 16, vx: 0, vy: 0, rise: 16, onGround: false, alive: true });
+        au.powerupAppear();
+        break;
+      case 'S':
+        this.grid[r][c] = 'U';
+        this.bumps.push({ c, r, t: 10 });
+        this.items.push({ kind: 'star', x, y, w: 16, h: 16, vx: 0, vy: 0, rise: 16, onGround: false, alive: true });
+        au.powerupAppear();
+        break;
+      case 'H':
+        this.grid[r][c] = 'U';
+        this.bumps.push({ c, r, t: 10 });
+        this.items.push({ kind: 'oneup', x, y, w: 16, h: 16, vx: 0, vy: 0, rise: 16, onGround: false, alive: true });
+        au.powerupAppear();
+        break;
+      case 'B':
+        if (p.big) {
+          this.grid[r][c] = '.';
+          au.brick();
+          this.game.addScore(K.SCORE.brick);
+          for (const [dx, dy, vx, vy] of [[0, 0, -1, -4], [8, 0, 1, -4], [0, 8, -1, -2], [8, 8, 1, -2]]) {
+            this.particles.push({ x: x + dx, y: y + dy, vx, vy, t: 60, kind: 'brick' });
+          }
+        } else { this.bumps.push({ c, r, t: 10 }); au.bump(); }
+        break;
+      default:
+        au.bump();
+    }
+    // Enemies standing on a bumped block get knocked out.
+    for (const e of this.enemies) {
+      if (e.alive && !e.flat && e.onGround && Math.abs((e.y + e.h) - y) < 2 && e.x + e.w > x && e.x < x + T) this.knockEnemy(e);
+    }
+  }
+
+  spawnEnemies() {
+    const edge = this.camX + K.VIEW_W + 24;
+    for (const s of this.spawns) {
+      if (s.done || s.col * K.TILE > edge) continue;
+      s.done = true;
+      const e = { type: s.type, x: s.col * K.TILE, y: s.row * K.TILE, w: 16, h: 16, vx: 0, vy: 0, onGround: false, alive: true, flat: 0, knocked: false, timer: 0, dir: -1 };
+      if (s.type === 'blob') { e.vx = -0.5; e.w = 14; e.x += 1; }
+      if (s.type === 'hopper') { e.timer = 40; e.w = 14; e.x += 1; }
+      if (s.type === 'turret' || s.type === 'lobber') { e.timer = 60; e.y += 2; e.h = 14; e.w = 14; e.x += 1; }
+      this.enemies.push(e);
+    }
+  }
+
+  updateEnemy(e) {
+    if (!e.alive) return;
+    if (e.flat) { e.flat--; if (e.flat <= 0) e.alive = false; return; }
+    if (e.knocked) { e.vy += K.GRAVITY; e.y += e.vy; e.x += e.vx; if (e.y > K.VIEW_H + 32) e.alive = false; return; }
+    const p = this.player;
+    switch (e.type) {
+      case 'blob': {
+        e.vy = Math.min(K.MAX_FALL, e.vy + K.GRAVITY);
+        const res = this.moveAndCollide(e);
+        if (res.wall) { e.dir = -res.wall; e.vx = 0.5 * e.dir; }
+        else if (e.vx === 0) e.vx = 0.5 * e.dir;
+        break;
+      }
+      case 'hopper': {
+        e.vy = Math.min(K.MAX_FALL, e.vy + K.GRAVITY);
+        if (e.onGround) {
+          e.vx = 0;
+          if (--e.timer <= 0) {
+            e.dir = p.x < e.x ? -1 : 1;
+            e.vy = -3.6; e.vx = 0.9 * e.dir; e.timer = 45 + Math.floor(Math.random() * 20);
+          }
+        }
+        const res = this.moveAndCollide(e);
+        if (res.wall) e.vx = 0;
+        break;
+      }
+      case 'turret':
+      case 'lobber': {
+        e.vy = Math.min(K.MAX_FALL, e.vy + K.GRAVITY);
+        this.moveAndCollide(e);
+        const dx = (p.x + p.w / 2) - (e.x + e.w / 2);
+        const dy = (p.y + p.h / 2) - (e.y + e.h / 2);
+        if (Math.abs(dx) < 200 && --e.timer <= 0) {
+          e.timer = e.type === 'turret' ? 110 : 130;
+          if (e.type === 'turret') {
+            const len = Math.hypot(dx, dy) || 1;
+            this.shots.push({ kind: 'shot', x: e.x + 4, y: e.y + 2, w: 8, h: 8, vx: dx / len * 1.7, vy: dy / len * 1.7, alive: true });
+          } else {
+            const dir = Math.sign(dx) || -1;
+            const dist = Math.min(1.9, Math.max(0.8, Math.abs(dx) / 110));
+            this.shots.push({ kind: 'lob', x: e.x + 4, y: e.y - 4, w: 8, h: 8, vx: dir * dist, vy: -3.4, alive: true });
+          }
+          this.game.audio.fireball();
+        }
+        break;
+      }
+    }
+    if (e.y > K.VIEW_H + 32) e.alive = false;
+    if (e.x + e.w < this.camX - 64) e.alive = false;
+  }
+
+  updateItem(it) {
+    if (!it.alive) return;
+    if (it.kind === 'coinpop') {
+      it.t++;
+      it.vy += 0.3; it.y += it.vy;
+      if (it.t > 30) { it.alive = false; this.pops.push({ x: it.x, y: it.y, text: String(K.SCORE.coin), t: 40 }); }
+      return;
+    }
+    if (it.rise > 0) { it.rise--; it.y -= 1; return; }
+    if (it.kind === 'bud') return;
+    it.vy = Math.min(K.MAX_FALL, it.vy + 0.3);
+    if (it.kind === 'star') {
+      if (it.vx === 0) it.vx = 1.2;
+      const res = this.moveAndCollide(it);
+      if (res.wall) it.vx = -it.vx;
+      if (it.onGround) it.vy = -3.6;
+    } else {
+      if (it.vx === 0) it.vx = 0.7;
+      const res = this.moveAndCollide(it);
+      if (res.wall) it.vx = -it.vx;
+    }
+    if (it.y > K.VIEW_H + 32 || it.x + it.w < this.camX - 32) it.alive = false;
+  }
+
+  updateFireball(f) {
+    if (!f.alive) return;
+    f.vy = Math.min(K.MAX_FALL, f.vy + 0.32);
+    const res = this.moveAndCollide(f);
+    if (res.wall) { f.alive = false; this.puff(f.x, f.y); }
+    if (f.onGround) f.vy = -2.4;
+    if (res.head) f.vy = 1;
+    if (f.x > this.camX + K.VIEW_W + 16 || f.y > K.VIEW_H) f.alive = false;
+  }
+
+  updateShot(s) {
+    if (!s.alive) return;
+    if (s.kind === 'lob') {
+      s.vy += 0.13;
+      s.x += s.vx; s.y += s.vy;
+      const c = Math.floor((s.x + 4) / K.TILE), r = Math.floor((s.y + 4) / K.TILE);
+      if (this.isSolid(c, r)) { s.alive = false; this.puff(s.x, s.y); }
+    } else {
+      s.x += s.vx; s.y += s.vy;
+    }
+    if (s.x + s.w < this.camX - 16 || s.x > this.camX + K.VIEW_W + 32 || s.y > K.VIEW_H + 16 || s.y < -32) s.alive = false;
+  }
+
+  puff(x, y) { this.particles.push({ x, y, vx: 0, vy: 0, t: 12, kind: 'puff' }); }
+
+  updateEffects() {
+    for (const b of this.bumps) b.t--;
+    this.bumps = this.bumps.filter(b => b.t > 0);
+    for (const pt of this.particles) { pt.t--; if (pt.kind === 'brick') { pt.vy += 0.25; pt.x += pt.vx; pt.y += pt.vy; } }
+    this.particles = this.particles.filter(pt => pt.t > 0);
+    for (const s of this.pops) { s.t--; s.y -= 0.6; }
+    this.pops = this.pops.filter(s => s.t > 0);
+  }
+
+  collisions() {
+    const p = this.player;
+    const au = this.game.audio;
+    const pBox = { x: p.x, y: p.y, w: p.w, h: p.h };
+
+    // items
+    for (const it of this.items) {
+      if (!it.alive || it.kind === 'coinpop' || it.rise > 0) continue;
+      if (!overlap(pBox, it)) continue;
+      it.alive = false;
+      if (it.kind === 'oneup') { this.game.addLife(); au.oneUp(); this.pops.push({ x: it.x, y: it.y, text: '1UP', t: 50 }); continue; }
+      this.game.addScore(K.SCORE.powerup);
+      this.pops.push({ x: it.x, y: it.y, text: String(K.SCORE.powerup), t: 40 });
+      au.powerup();
+      if (it.kind === 'star') { p.star = K.STAR_FRAMES; continue; }
+      if (it.kind === 'sprout' && !p.big) this.grow();
+      else if (it.kind === 'bud') { if (!p.big) this.grow(); p.fire = true; p.fireCooldown = 10; }
+    }
+
+    // enemies
+    for (const e of this.enemies) {
+      if (!e.alive || e.flat || e.knocked) continue;
+      if (!overlap(pBox, e)) continue;
+      if (p.star > 0) { this.knockEnemy(e); this.game.addScore(K.SCORE.starKill); this.pops.push({ x: e.x, y: e.y, text: String(K.SCORE.starKill), t: 40 }); continue; }
+      const prevBottom = p.prevY + p.h;
+      if (p.vy > 0 && prevBottom <= e.y + 6) {
+        // stomp
+        e.flat = 30; e.vx = 0;
+        p.y = e.y - p.h;
+        p.vy = -(this.game.input.jump ? K.STOMP_BOUNCE_HELD : K.STOMP_BOUNCE);
+        p.onGround = false;
+        p.jumpFrames = K.JUMP_HOLD_FRAMES;
+        this.game.addScore(K.SCORE.stomp);
+        this.pops.push({ x: e.x, y: e.y, text: String(K.SCORE.stomp), t: 40 });
+        au.stomp();
+      } else {
+        this.hurt();
+      }
+    }
+
+    // enemy shots
+    for (const s of this.shots) {
+      if (!s.alive) continue;
+      if (overlap(pBox, s)) {
+        if (p.star > 0) { s.alive = false; this.puff(s.x, s.y); continue; }
+        s.alive = false;
+        this.hurt();
+      }
+    }
+
+    // fireballs vs enemies
+    for (const f of this.fireballs) {
+      if (!f.alive) continue;
+      for (const e of this.enemies) {
+        if (!e.alive || e.flat || e.knocked) continue;
+        if (overlap(f, e)) {
+          f.alive = false;
+          this.puff(f.x, f.y);
+          this.knockEnemy(e);
+          this.game.addScore(K.SCORE.fireKill);
+          this.pops.push({ x: e.x, y: e.y, text: String(K.SCORE.fireKill), t: 40 });
+          break;
+        }
+      }
+    }
+  }
+
+  knockEnemy(e) {
+    e.knocked = true; e.vy = -3; e.vx = 0.6;
+    this.game.audio.kill();
+  }
+
+  hurt() {
+    const p = this.player;
+    if (p.iframes > 0 || p.star > 0) return;
+    if (p.big) {
+      // any hit while powered reverts to small
+      p.big = false; p.fire = false;
+      p.y += 14; p.h = 16;
+      p.iframes = K.HURT_IFRAMES;
+      p.shrinkAnim = K.GROW_FREEZE;
+      this.freeze = K.GROW_FREEZE;
+      this.game.audio.hurt();
+    } else {
+      this.kill('enemy');
+    }
+  }
+
+  grow() {
+    const p = this.player;
+    p.big = true;
+    p.y -= 14; p.h = 30;
+    p.growAnim = K.GROW_FREEZE;
+    this.freeze = K.GROW_FREEZE;
+  }
+
+  kill(reason) {
+    const p = this.player;
+    if (p.dead) return;
+    p.dead = true;
+    p.deadReason = reason;
+    p.deadTimer = K.DEATH_FRAMES;
+    p.vy = reason === 'pit' ? 0 : -4.5;
+    p.vx = 0;
+    this.game.audio.die();
+  }
+
+  updateDeath() {
+    const p = this.player;
+    if (p.deadReason !== 'pit') { p.vy += 0.25; p.y += p.vy; }
+    if (--p.deadTimer <= 0) this.game.onDeath();
+  }
+
+  startClear() {
+    this.clearing = 1;
+    const bonus = K.SCORE.castle + Math.round(this.stopTimer) * K.SCORE.stopSecond;
+    this.clearBonus = bonus;
+    this.game.audio.clear();
+  }
+
+  updateClearing() {
+    const p = this.player;
+    this.clearing++;
+    if (!p.hidden) {
+      p.vx = Math.max(1, p.vx);
+      p.anim += p.vx * 0.12;
+      p.vy = Math.min(K.MAX_FALL, p.vy + K.GRAVITY);
+      this.moveAndCollide(p, true);
+      if (p.x > this.doorX - 2) p.hidden = true;
+    }
+    this.updateEffects();
+    if (this.clearing > 120) this.game.onClear(this.clearBonus);
+  }
+
+  cleanup() {
+    this.enemies = this.enemies.filter(e => e.alive);
+    this.items = this.items.filter(i => i.alive);
+    this.fireballs = this.fireballs.filter(f => f.alive);
+    this.shots = this.shots.filter(s => s.alive);
+  }
+
+  updateCamera() {
+    const p = this.player;
+    const target = p.x - K.cameraLeftMargin(this.speedAt(p.x));
+    this.camX = Math.max(0, Math.min(this.width - K.VIEW_W, Math.max(this.camX, target)));
+  }
+
+  // ---- render ----
+  render(ctx) {
+    const T = K.TILE;
+    const cam = Math.round(this.camX);
+    ctx.fillStyle = '#5c94fc';
+    ctx.fillRect(0, 0, K.VIEW_W, K.VIEW_H);
+    this.renderBackground(ctx, cam);
+
+    if (this.castleCol >= 0) ctx.drawImage(castleSprite(), this.castleX - cam, this.castleY);
+
+    const c0 = Math.floor(cam / T), c1 = c0 + Math.ceil(K.VIEW_W / T) + 1;
+    const qFrame = Math.floor(this.frame / 8) % 4 === 3 ? 1 : (Math.floor(this.frame / 8) % 4 === 2 ? 2 : 0);
+    const coinFrame = [0, 1, 2, 1][Math.floor(this.frame / 7) % 4];
+    for (let r = 0; r < K.ROWS; r++) {
+      for (let c = c0; c <= c1 && c < this.cols; c++) {
+        const t = this.grid[r][c];
+        if (t === '.' || t === 'H') continue;
+        let img = null;
+        switch (t) {
+          case '#': img = tiles.ground(); break;
+          case 'G': img = tiles.groundFill(); break;
+          case 'B': img = tiles.brick(); break;
+          case '?': case 'M': case 'S': img = tiles.question(qFrame); break;
+          case 'U': img = tiles.used(); break;
+          case 'x': img = tiles.hard(); break;
+          case '=': img = tiles.platform(); break;
+          case 'T': img = (this.tileAt(c - 1, r) === 'T') ? tiles.pipeTopR() : tiles.pipeTopL(); break;
+          case 'P': img = (this.tileAt(c - 1, r) === 'P') ? tiles.pipeR() : tiles.pipeL(); break;
+          case 'o': img = sprite(A.COIN[coinFrame], A.PAL_COIN); break;
+        }
+        if (!img) continue;
+        let dy = 0;
+        for (const b of this.bumps) if (b.c === c && b.r === r) dy = -Math.round(Math.sin((10 - b.t) / 10 * Math.PI) * 6);
+        ctx.drawImage(img, c * T - cam, r * T + dy);
+      }
+    }
+
+    for (const it of this.items) this.renderItem(ctx, it, cam);
+    for (const e of this.enemies) this.renderEnemy(ctx, e, cam);
+    for (const s of this.shots) ctx.drawImage(sprite(s.kind === 'lob' ? A.LOB : A.SHOT, A.PAL_SHOT), Math.round(s.x - cam), Math.round(s.y));
+    for (const f of this.fireballs) ctx.drawImage(sprite(A.FIREBALL, A.PAL_FIREBALL), Math.round(f.x - cam), Math.round(f.y));
+    this.renderPlayer(ctx, cam);
+
+    for (const pt of this.particles) {
+      if (pt.kind === 'brick') { ctx.fillStyle = '#c84c0c'; ctx.fillRect(Math.round(pt.x - cam), Math.round(pt.y), 6, 6); ctx.fillStyle = '#e45c10'; ctx.fillRect(Math.round(pt.x - cam), Math.round(pt.y), 6, 1); }
+      else ctx.drawImage(sprite(A.PUFF, A.PAL_PUFF), Math.round(pt.x - cam) + 1, Math.round(pt.y) + 1);
+    }
+    for (const s of this.pops) drawTextShadow(ctx, s.text, Math.round(s.x - cam), Math.round(s.y), '#fcfcfc');
+  }
+
+  renderBackground(ctx, cam) {
+    // Repeating background, parallax by layer. Positions are deterministic per 256px band.
+    const band = 256;
+    const draw = (parallax, y, pick) => {
+      const off = Math.floor(cam * parallax);
+      const first = Math.floor(off / band) - 1;
+      for (let i = first; i < first + 3; i++) {
+        const img = pick(i);
+        if (!img) continue;
+        const x = i * band + ((i * 97) % 120) - off;
+        ctx.drawImage(img, x, y);
+      }
+    };
+    draw(0.35, 24, i => cloudSprite(1 + (Math.abs(i) % 3)));
+    draw(0.35, 56, i => (i % 2 === 0 ? cloudSprite(Math.abs(i) % 2) : null));
+    draw(0.6, 0, i => { const h = hillSprite(1 + (Math.abs(i) % 2)); return h; });
+    // hills sit on the ground line
+    const off = Math.floor(cam * 0.6), first = Math.floor(off / band) - 1;
+    for (let i = first; i < first + 3; i++) {
+      const h = hillSprite(1 + (Math.abs(i) % 2));
+      ctx.drawImage(h, i * band + ((i * 53) % 100) - off, 9 * K.TILE - h.height);
+    }
+    const off2 = Math.floor(cam), first2 = Math.floor(off2 / 192) - 1;
+    for (let i = first2; i < first2 + 3; i++) {
+      const b = bushSprite(Math.abs(i) % 3);
+      ctx.drawImage(b, i * 192 + ((i * 71) % 90) - off2, 9 * K.TILE - b.height);
+    }
+  }
+
+  renderItem(ctx, it, cam) {
+    let rows, pal;
+    switch (it.kind) {
+      case 'coinpop': rows = A.COIN[[0, 1, 2, 1][Math.floor(it.t / 3) % 4]]; pal = A.PAL_COIN; break;
+      case 'sprout': rows = A.SPROUT; pal = A.PAL_SPROUT; break;
+      case 'oneup': rows = A.SPROUT; pal = A.PAL_SPROUT_1UP; break;
+      case 'bud': rows = A.BUD; pal = A.PAL_BUD; break;
+      case 'star': rows = A.STAR; pal = Math.floor(this.frame / 4) % 2 ? A.PAL_STAR : A.PAL_STAR_2; break;
+    }
+    if (!rows) return;
+    const x = Math.round(it.x - cam), y = Math.round(it.y);
+    if (it.rise > 0 && it.kind !== 'coinpop') {
+      // emerging from the block: clip to the part above the block
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y - 16 + it.rise + 0, 16, 16 - it.rise); ctx.clip();
+      ctx.drawImage(sprite(rows, pal), x, y - (it.kind === 'coinpop' ? 8 : 0));
+      ctx.restore();
+    } else ctx.drawImage(sprite(rows, pal), x - (it.kind === 'coinpop' ? 4 : 0), y);
+  }
+
+  renderEnemy(ctx, e, cam) {
+    let rows, pal;
+    switch (e.type) {
+      case 'blob': rows = e.flat ? A.BLOB.flat : (Math.floor(this.frame / 8) % 2 ? A.BLOB.walk1 : A.BLOB.walk2); pal = A.PAL_BLOB; break;
+      case 'hopper': rows = e.onGround ? A.HOPPER.sit : A.HOPPER.jump; pal = A.PAL_HOPPER; break;
+      case 'turret': rows = A.TURRET; pal = A.PAL_TURRET; break;
+      case 'lobber': rows = A.TURRET; pal = A.PAL_LOBBER; break;
+    }
+    const img = sprite(rows, pal);
+    const x = Math.round(e.x - cam) - (16 - e.w) / 2, y = Math.round(e.y) - (16 - e.h);
+    if (e.knocked) {
+      ctx.save(); ctx.translate(x + 8, y + 8); ctx.scale(1, -1); ctx.drawImage(img, -8, -8); ctx.restore();
+    } else ctx.drawImage(img, x, y);
+  }
+
+  renderPlayer(ctx, cam) {
+    const p = this.player;
+    if (p.hidden) return;
+    if (p.iframes > 0 && Math.floor(this.frame / 3) % 2 === 0 && !p.dead) return;
+    let big = p.big;
+    if (this.freeze > 0 && (p.growAnim || p.shrinkAnim)) {
+      const phase = Math.floor(this.freeze / 5) % 2 === 0;
+      big = p.growAnim ? phase : !phase;
+      if (this.freeze === 1) { p.growAnim = 0; p.shrinkAnim = 0; }
+    }
+    const set = big ? A.CHASE_BIG : A.CHASE_SMALL;
+    let rows;
+    if (p.dead) rows = A.CHASE_SMALL.die;
+    else if (!p.onGround) rows = set.jump;
+    else if (p.vx === 0) rows = set.stand;
+    else rows = [set.run1, set.run2, set.run3][Math.floor(p.anim) % 3];
+    let pal = A.PAL_CHASE;
+    if (p.star > 0 && (p.star > 60 || Math.floor(this.frame / 4) % 2)) pal = A.PAL_CHASE_STAR[Math.floor(this.frame / 3) % 4];
+    else if (p.fire) pal = A.PAL_CHASE_FIRE;
+    const img = sprite(rows, pal);
+    // hitbox is 12 wide; sprite is 16 wide. Big sprite is 32 tall over a 30 tall hitbox.
+    const x = Math.round(p.x - cam) - 2;
+    let y = Math.round(p.y);
+    if (big) y = Math.round(p.y + p.h) - 32;
+    else y = Math.round(p.y + p.h) - 16;
+    ctx.drawImage(img, x, y);
+  }
+}

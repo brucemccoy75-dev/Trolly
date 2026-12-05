@@ -1,0 +1,75 @@
+// Headless smoke test: loads the game, plays through key mechanics, fails on any page error.
+// Run: node tests/smoke.js  (needs a static server on :8765, e.g. `python3 -m http.server 8765`)
+const { chromium } = require('playwright');
+const URL = process.env.AB_URL || 'http://localhost:8765/';
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 960, height: 528 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.waitForTimeout(500);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+
+  const res = await page.evaluate(async () => {
+    const raf = () => new Promise(r => requestAnimationFrame(r));
+    const down = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+    const up = (code) => window.dispatchEvent(new KeyboardEvent('keyup', { code }));
+    const out = {};
+    let w = AB.game.world;
+    for (let i = 0; i < 30; i++) await raf();
+    out.runs = w.player.x > 40 && w.player.vx > 0;
+    down('ShiftLeft'); for (let i = 0; i < 30; i++) await raf();
+    out.stopHalts = w.player.vx === 0;
+    out.stopTimerDrains = w.stopTimer < 10;
+    down('Space'); for (let i = 0; i < 10; i++) await raf(); up('Space');
+    out.jumpsWhileStopped = w.player.vy < 0 || !w.player.onGround;
+    up('ShiftLeft'); for (let i = 0; i < 60; i++) await raf();
+
+    // stomp
+    w.player.x = 40 * 16; w.camX = w.player.x - 80; w.player.vx = 0;
+    w.enemies.push({ type: 'blob', x: w.player.x - 1, y: 128, w: 14, h: 16, vx: 0, vy: 0, onGround: true, alive: true, flat: 0, knocked: false, timer: 0, dir: -1 });
+    w.player.y = 60; w.player.vy = 0; w.player.onGround = false;
+    down('ShiftLeft');
+    for (let i = 0; i < 90; i++) { await raf(); if (w.enemies.some(e => e.flat) || w.player.dead) break; }
+    up('ShiftLeft');
+    out.stomp = w.enemies.some(e => e.flat) && !w.player.dead;
+
+    // grow from the first M block (col 32, row 5)
+    AB.game.world.reset(); w = AB.game.world;
+    w.spawns.forEach(s => s.done = true);
+    w.player.x = 32 * 16 + 2; w.camX = w.player.x - 80;
+    down('ShiftLeft'); await raf(); await raf(); down('Space');
+    for (let i = 0; i < 60; i++) { await raf(); if (i === 12) up('Space'); }
+    up('ShiftLeft');
+    for (let i = 0; i < 300; i++) { await raf(); if (w.player.big) break; }
+    out.grow = w.player.big;
+
+    // fireball kills a turret
+    w.player.fire = true; w.player.x = 100 * 16; w.camX = w.player.x - 80;
+    for (let i = 0; i < 300; i++) { await raf(); if (w.enemies.some(e => e.knocked)) break; }
+    out.fireKill = w.enemies.some(e => e.knocked);
+
+    // pit death
+    AB.game.world.reset(); w = AB.game.world;
+    w.player.x = 84 * 16; w.camX = w.player.x - 80;
+    for (let i = 0; i < 400; i++) { await raf(); if (w.player.dead) break; }
+    out.pitDeath = w.player.dead && w.player.deadReason === 'pit';
+
+    // castle clear
+    AB.game.world.reset(); w = AB.game.world;
+    w.player.x = w.castleX - 100; w.camX = w.player.x - 80;
+    for (let i = 0; i < 400; i++) { await raf(); if (AB.game.scene === 'clear') break; }
+    out.clear = AB.game.scene === 'clear';
+    return out;
+  });
+  await browser.close();
+
+  const failed = Object.entries(res).filter(([, v]) => !v).map(([k]) => k);
+  console.log(JSON.stringify({ errors, checks: res }, null, 1));
+  if (errors.length || failed.length) { console.error('FAILED:', failed.join(', '), errors.join('; ')); process.exit(1); }
+  console.log('all checks passed');
+})();

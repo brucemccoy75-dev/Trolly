@@ -1,0 +1,178 @@
+import * as K from './game/constants.js';
+import { Input } from './engine/input.js';
+import { Audio } from './engine/audio.js';
+import { drawText, drawTextCentered, drawTextShadow, pad, sprite } from './engine/gfx.js';
+import { World } from './game/world.js';
+import { drawHud } from './game/hud.js';
+import level1_1 from './game/levels/level1_1.js';
+import * as A from './art/sprites.js';
+import { tiles, hillSprite, cloudSprite, bushSprite, castleSprite } from './art/tiles.js';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+// ---- scaling ----
+function fit() {
+  const w = window.innerWidth, h = window.innerHeight;
+  let scale = Math.min(w / K.VIEW_W, h / K.VIEW_H);
+  if (scale >= 1.5 && Math.floor(scale) / scale > 0.85) scale = Math.floor(scale); // integer when it costs little space
+  canvas.style.width = Math.floor(K.VIEW_W * scale) + 'px';
+  canvas.style.height = Math.floor(K.VIEW_H * scale) + 'px';
+}
+window.addEventListener('resize', fit);
+fit();
+
+// ---- game state ----
+const audio = new Audio();
+const input = new Input(document.getElementById('zone-stop'), document.getElementById('zone-jump'));
+
+const game = {
+  audio, input,
+  scene: 'title',
+  score: 0, coins: 0, lives: K.START_LIVES, hi: 0,
+  sceneTimer: 0,
+  world: null,
+  addScore(n) { this.score += n; },
+  addCoin() { this.coins++; if (this.coins >= K.COINS_PER_LIFE) { this.coins -= K.COINS_PER_LIFE; this.addLife(); audio.oneUp(); } },
+  addLife() { this.lives++; },
+  onDeath() {
+    this.lives--;
+    if (this.lives < 0) { setScene('gameover'); audio.gameOver(); }
+    else { this.world.reset(); audio.startMusic(); }
+  },
+  onClear(bonus) { this.score += bonus; this.clearBonus = bonus; setScene('clear'); },
+};
+try { game.hi = parseInt(localStorage.getItem('ab.hi') || '0', 10) || 0; } catch (e) { /* ignore */ }
+
+function saveHi() {
+  if (game.score > game.hi) { game.hi = game.score; try { localStorage.setItem('ab.hi', String(game.hi)); } catch (e) { /* ignore */ } }
+}
+
+function setScene(name) {
+  game.scene = name;
+  game.sceneTimer = 0;
+  if (name === 'gameover' || name === 'clear') saveHi();
+  if (name === 'title') audio.stopMusic();
+}
+
+function startGame() {
+  game.score = 0; game.coins = 0; game.lives = K.START_LIVES;
+  game.world = new World(level1_1, game);
+  setScene('play');
+  audio.startMusic();
+}
+
+// mute button
+const muteBtn = document.getElementById('mute');
+muteBtn.classList.toggle('off', !audio.enabled);
+muteBtn.addEventListener('click', (e) => { e.stopPropagation(); audio.unlock(); muteBtn.classList.toggle('off', !audio.toggle()); });
+muteBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+// unlock audio on the first gesture
+const unlock = () => { audio.unlock(); };
+window.addEventListener('pointerdown', unlock, { passive: true });
+window.addEventListener('keydown', unlock);
+
+// ---- title scene ----
+const title = { camX: 0, anim: 0 };
+function updateTitle() {
+  game.sceneTimer++;
+  title.camX += 1.5;
+  title.anim += 0.18;
+  if (game.sceneTimer > 20 && input.consumeAnyPress()) { input.consumeJumpPress(); startGame(); }
+  else input.consumeJumpPress();
+}
+function renderTitle() {
+  ctx.fillStyle = '#5c94fc'; ctx.fillRect(0, 0, K.VIEW_W, K.VIEW_H);
+  const cam = Math.floor(title.camX);
+  for (let i = -1; i < 3; i++) {
+    ctx.drawImage(cloudSprite(1 + (Math.abs(i) % 2)), i * 200 + 30 - Math.floor(cam * 0.3) % 200, 20 + (i % 2) * 18);
+    const h = hillSprite(1 + (Math.abs(i) % 2));
+    ctx.drawImage(h, i * 220 + 60 - Math.floor(cam * 0.6) % 220, 9 * K.TILE - h.height);
+    const b = bushSprite(Math.abs(i) % 3);
+    ctx.drawImage(b, i * 180 + 100 - cam % 180, 9 * K.TILE - b.height);
+  }
+  for (let c = -1; c <= K.VIEW_W / K.TILE; c++) {
+    ctx.drawImage(tiles.ground(), c * K.TILE - (cam % K.TILE), 9 * K.TILE);
+    ctx.drawImage(tiles.groundFill(), c * K.TILE - (cam % K.TILE), 10 * K.TILE);
+  }
+  // logo
+  ctx.fillStyle = '#c84c0c'; ctx.fillRect(28, 26, 264, 56);
+  ctx.fillStyle = '#f8b800'; ctx.fillRect(30, 28, 260, 52);
+  ctx.fillStyle = '#c84c0c'; ctx.fillRect(32, 30, 256, 48);
+  drawTextShadow(ctx, 'ACCELERATION', 44, 36, '#fcfcfc', 2);
+  drawTextShadow(ctx, 'BROTHERS', 100, 56, '#f8d800', 2);
+  // Chase running
+  const rows = [A.CHASE_SMALL.run1, A.CHASE_SMALL.run2, A.CHASE_SMALL.run3][Math.floor(title.anim) % 3];
+  ctx.drawImage(sprite(rows, A.PAL_CHASE), 60, 8 * K.TILE);
+  ctx.drawImage(sprite(Math.floor(game.sceneTimer / 8) % 2 ? A.BLOB.walk1 : A.BLOB.walk2, A.PAL_BLOB), 230, 8 * K.TILE);
+
+  drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 90, '#fcfcfc');
+  if (Math.floor(game.sceneTimer / 30) % 2 === 0) {
+    drawTextCentered(ctx, input.touched ? 'TAP TO START' : 'PRESS SPACE TO START', K.VIEW_W / 2, 104, '#fcfcfc');
+  }
+  drawTextCentered(ctx, 'HOLD LEFT: STOP    TAP RIGHT: JUMP', K.VIEW_W / 2, 160, '#fce8a0');
+  drawTextCentered(ctx, 'KEYS: SHIFT STOP   SPACE JUMP', K.VIEW_W / 2, 168, '#fce8a0');
+}
+
+// ---- play ----
+function updatePlay() { game.world.update(input); }
+function renderPlay() {
+  game.world.render(ctx);
+  drawHud(ctx, game, game.world);
+  const p = game.world.player;
+  if (p.dead && p.deadReason === 'timeout') drawTextCentered(ctx, 'OUT OF STOP TIME', K.VIEW_W / 2, 80, '#f83800');
+}
+
+// ---- end scenes ----
+function updateEnd() {
+  game.sceneTimer++;
+  if (game.sceneTimer > 90 && input.consumeAnyPress()) setScene('title');
+  else input.consumeAnyPress();
+  input.consumeJumpPress();
+}
+function renderGameOver() {
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, K.VIEW_W, K.VIEW_H);
+  drawTextCentered(ctx, 'GAME OVER', K.VIEW_W / 2, 60, '#fcfcfc', 2);
+  drawTextCentered(ctx, 'SCORE ' + pad(game.score, 6), K.VIEW_W / 2, 90, '#fcfcfc');
+  drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 100, '#f8d800');
+  if (game.sceneTimer > 90 && Math.floor(game.sceneTimer / 30) % 2 === 0) drawTextCentered(ctx, 'TAP TO CONTINUE', K.VIEW_W / 2, 130, '#fcfcfc');
+}
+function renderClear() {
+  game.world.render(ctx);
+  drawHud(ctx, game, game.world);
+  ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 40, K.VIEW_W, 100);
+  drawTextCentered(ctx, 'LEVEL ' + game.world.level.name + ' CLEAR!', K.VIEW_W / 2, 50, '#f8d800', 2);
+  drawTextCentered(ctx, 'CASTLE BONUS ' + pad(game.clearBonus, 5), K.VIEW_W / 2, 74, '#fcfcfc');
+  drawTextCentered(ctx, 'SCORE ' + pad(game.score, 6), K.VIEW_W / 2, 86, '#fcfcfc');
+  drawTextCentered(ctx, 'MORE LEVELS COMING SOON', K.VIEW_W / 2, 104, '#fce8a0');
+  if (game.sceneTimer > 90 && Math.floor(game.sceneTimer / 30) % 2 === 0) drawTextCentered(ctx, 'TAP TO CONTINUE', K.VIEW_W / 2, 124, '#fcfcfc');
+}
+
+// ---- loop ----
+const STEP = 1000 / 60;
+let last = performance.now(), acc = 0;
+function frame(now) {
+  acc += Math.min(now - last, 100);
+  last = now;
+  while (acc >= STEP) {
+    switch (game.scene) {
+      case 'title': updateTitle(); break;
+      case 'play': updatePlay(); break;
+      case 'gameover': case 'clear': updateEnd(); break;
+    }
+    acc -= STEP;
+  }
+  switch (game.scene) {
+    case 'title': renderTitle(); break;
+    case 'play': renderPlay(); break;
+    case 'gameover': renderGameOver(); break;
+    case 'clear': renderClear(); break;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Exposed for tests and tuning from the console.
+window.AB = { game, K, startGame, setScene };

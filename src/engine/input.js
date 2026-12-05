@@ -1,0 +1,68 @@
+// Two actions: STOP (hold) and JUMP (tap / hold). Touch zones + keyboard.
+export class Input {
+  constructor(stopEl, jumpEl) {
+    this.stop = false;
+    this.jump = false;
+    this._jumpPressed = false; // edge, consumed each frame
+    this._anyPressed = false;
+    this.touched = false;
+    const pointers = new Map(); // pointerId -> 'stop' | 'jump'
+
+    const press = (which) => {
+      if (which === 'stop') { this.stop = true; stopEl.classList.add('held'); }
+      else { if (!this.jump) this._jumpPressed = true; this.jump = true; jumpEl.classList.add('held'); }
+      this._anyPressed = true;
+    };
+    const release = (which) => {
+      if (which === 'stop') { this.stop = false; stopEl.classList.remove('held'); }
+      else { this.jump = false; jumpEl.classList.remove('held'); }
+    };
+
+    const zoneFor = (el, which) => {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        this.touched = true;
+        pointers.set(e.pointerId, which);
+        press(which);
+      });
+      const up = (e) => {
+        const w = pointers.get(e.pointerId);
+        if (!w) return;
+        pointers.delete(e.pointerId);
+        // only release if no other pointer still holds that zone
+        if (![...pointers.values()].includes(w)) release(w);
+      };
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+      el.addEventListener('lostpointercapture', up);
+    };
+    zoneFor(stopEl, 'stop');
+    zoneFor(jumpEl, 'jump');
+    window.addEventListener('blur', () => { pointers.clear(); release('stop'); release('jump'); });
+
+    const keyMap = (code) => {
+      if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW' || code === 'KeyK' || code === 'Enter') return 'jump';
+      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowDown' || code === 'KeyS' || code === 'KeyJ') return 'stop';
+      return null;
+    };
+    const keys = new Set();
+    window.addEventListener('keydown', (e) => {
+      const w = keyMap(e.code);
+      if (!w) return;
+      e.preventDefault();
+      if (keys.has(e.code)) return;
+      keys.add(e.code);
+      press(w);
+    });
+    window.addEventListener('keyup', (e) => {
+      const w = keyMap(e.code);
+      if (!w) return;
+      keys.delete(e.code);
+      if (![...keys].some(k => keyMap(k) === w) && ![...pointers.values()].includes(w)) release(w);
+    });
+  }
+
+  // Returns true once per press of JUMP.
+  consumeJumpPress() { const p = this._jumpPressed; this._jumpPressed = false; return p; }
+  consumeAnyPress() { const p = this._anyPressed; this._anyPressed = false; return p; }
+}
