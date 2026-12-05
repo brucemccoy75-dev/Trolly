@@ -38,7 +38,7 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
     up('ShiftLeft');
     out.stomp = w.enemies.some(e => e.flat) && !w.player.dead;
 
-    // grow from the first M block (col 32, row 5)
+    // grow from the first M block (col 32, row 6)
     AB.game.world.reset(); w = AB.game.world;
     w.spawns.forEach(s => s.done = true);
     w.player.x = 32 * 16 + 2; w.camX = w.player.x - 80;

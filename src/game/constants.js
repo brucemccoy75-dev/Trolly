@@ -9,7 +9,7 @@ export const GRAVITY = 0.42;        // enemies, items and projectiles
 export const GRAVITY_RISE = 0.38;   // Chase rising after the hold window or a jump cut
 export const GRAVITY_HOLD = 0.16;   // Chase rising while JUMP is held (light = floaty rise)
 export const GRAVITY_FALL = 0.30;   // Chase falling: lighter than rise so the drop does not feel heavy
-export const JUMP_HOLD_FRAMES = 18; // how long holding JUMP keeps gravity light
+export const JUMP_HOLD_FRAMES = 20; // how long holding JUMP keeps gravity light
 export const JUMP_CUT = 0.5;        // releasing JUMP early multiplies upward speed by this: tap = short hop
 export const APEX_SPEED = 0.6;      // below this |vy| gravity is halved for a little hang at the top
 export const MAX_FALL = 3.8;

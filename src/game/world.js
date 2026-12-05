@@ -347,7 +347,6 @@ export class World {
       return;
     }
     if (it.rise > 0) { it.rise--; it.y -= 1; return; }
-    if (it.kind === 'bud') return;
     it.vy = Math.min(K.MAX_FALL, it.vy + 0.3);
     if (it.kind === 'star') {
       if (it.vx === 0) it.vx = 1.2;
@@ -618,7 +617,11 @@ export class World {
     const off2 = Math.floor(cam), first2 = Math.floor(off2 / 192) - 1;
     for (let i = first2; i < first2 + 3; i++) {
       const b = bushSprite(Math.abs(i) % 3);
-      ctx.drawImage(b, i * 192 + ((i * 71) % 90) - off2, 9 * K.TILE - b.height);
+      const wx = i * 192 + ((i * 71) % 90);
+      // no bush floating over a pit: every column under it must be ground
+      let grounded = true;
+      for (let c = Math.floor(wx / K.TILE); c <= Math.floor((wx + b.width - 1) / K.TILE); c++) if (this.tileAt(c, 9) !== '#') { grounded = false; break; }
+      if (grounded) ctx.drawImage(b, wx - off2, 9 * K.TILE - b.height);
     }
   }
 
