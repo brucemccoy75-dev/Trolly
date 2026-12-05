@@ -34,7 +34,7 @@ const game = {
   sceneTimer: 0,
   world: null,
   levelIndex: 0,
-  debug: true, // position stamp on screen while we tune levels; press D to toggle
+  debug: false, // position stamp on screen for tuning levels; press D to toggle
 
   addScore(n) { this.score += n; },
   addCoin() { this.coins++; if (this.coins >= K.COINS_PER_LIFE) { this.coins -= K.COINS_PER_LIFE; this.addLife(); audio.oneUp(); } },
