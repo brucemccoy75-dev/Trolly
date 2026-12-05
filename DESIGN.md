@@ -183,11 +183,17 @@ below also spend it.
 
 **Boss rooms.** Three rooms in a row, each three stacked tunnels two tiles tall (floors on rows 3, 6 and 9),
 joined by a lift shaft at the room's start and another in its middle. A dragon sits at the right end of one
-tunnel and breathes fire down it; the only way past is to be in a different tunnel. Touching it hurts and
-nothing kills it, so passing it is the win (1000 points). Dragon 1 stays in the top tunnel. Dragon 2 starts in
-the middle and moves to a random other tunnel when Chase passes the middle shaft. Dragon 3 starts at the bottom
-and moves to Chase's tunnel at the middle shaft, so the middle lift must be used. A dragon still off screen is
-announced by a blinking flame at the right edge at its tunnel's height, and its fire is visible well before it.
+tunnel, drawn at random each attempt, and breathes fire down it; the only way past is to be in a different
+tunnel. Touching it hurts and nothing kills it, so passing it is the win (1000 points).
+
+**Reading the room.** Every lift is a decision, and the fire is the tell: a dragon breathes from two screens
+out, slowly (one flame every 2 to 2.5 seconds at 1.3 to 1.7 px per frame), so its tunnel is streaming with
+fire before Chase reaches the start lift. A quarter of the way into the room, well before the middle shaft,
+dragon 2 moves to a random tunnel and dragon 3 to Chase's; both roar and breathe at once, so the new tunnel is
+burning in view by the time Chase reaches the middle lift, which is where he answers it. A passed dragon stops
+breathing so its leftover fire cannot be mistaken for the next room's. There is always a safe choice: from any
+tunnel the lift reaches every other one, and the flames are slow enough that small Chase can hop one in a pinch.
+A dragon still off screen is announced by a flame marker at the right edge at its tunnel's height.
 
 **Lifts.** A lift rests on its floor with a blinking arrow over it. Running across it costs nothing (that is
 how you take the bottom tunnel: it waits almost a second after being boarded, longer than a running Chase of

@@ -173,24 +173,28 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
       p.x = d.roomStartX + 64; p.y = d.y - p.h; p.vy = 0; w.camX = p.x - 80; w.shots.length = 0;
       let fired = false; down('ShiftLeft');
       for (let i = 0; i < 400; i++) { await raf(); if (w.shots.some(s => s.kind === 'dfire')) { fired = true; break; } }
-      out.dragonFires = fired && d.tunnel === 0;
-      for (let i = 0; i < 400 && !p.dead; i++) await raf();
+      out.dragonFires = fired && d.y === (3 + 3 * d.tunnel) * 16;
+      for (let i = 0; i < 900 && !p.dead; i++) await raf();
       up('ShiftLeft');
       out.dragonFireHurts = p.dead;
     }
-    // dragon 3 hunts: when Chase passes the middle shaft in the top tunnel, it moves there
+    // dragon 3 hunts: a quarter of the way in, with Chase in the top tunnel, it moves there and breathes at once
     {
       w.reset(); w.spawns.forEach(s => s.done = true);
       const d = w.dragons[2], p = w.player;
-      p.x = d.midX - 40; p.y = 48 - p.h; p.vy = 0; w.camX = p.x - 80;
-      for (let i = 0; i < 60; i++) { await raf(); w.shots.length = 0; if (d.switched) break; }
-      out.dragonHunts = d.switched && d.tunnel === 0 && d.y === 48;
+      p.x = d.switchX - 40; p.y = 48 - p.h; p.vy = 0; w.camX = p.x - 80; w.shots.length = 0;
+      for (let i = 0; i < 60; i++) { await raf(); if (d.switched) break; }
+      out.dragonHunts = d.switched && d.tunnel === 0 && d.y === 48 && d.switchX < d.midX && w.shots.some(s => s.kind === 'dfire' && s.y === 48 - 14);
+      // a passed dragon stops breathing
+      w.shots.length = 0; p.x = d.x + 40; p.y = 96 - p.h; w.camX = p.x - 80;
+      for (let i = 0; i < 200; i++) { await raf(); }
+      out.passedDragonQuiet = d.passed && !w.shots.some(s => s.kind === 'dfire');
     }
     // passing a dragon scores, the gate past the last one ends the level, and that ends world 1
     {
       w.reset(); w.spawns.forEach(s => s.done = true);
-      const p = w.player, before = AB.game.score; w.dragons[2].switched = true; // it stays in the bottom tunnel
-      p.x = w.dragons[2].x - 60; p.y = 48 - p.h; p.vy = 0; w.camX = p.x - 80;
+      const p = w.player, before = AB.game.score, d3 = w.dragons[2]; d3.switched = true; // it stays where it is
+      p.x = d3.x - 60; p.y = (3 + 3 * ((d3.tunnel + 1) % 3)) * 16 - p.h; p.vy = 0; w.camX = p.x - 80; // a different tunnel
       for (let i = 0; i < 120; i++) { await raf(); w.shots.length = 0; }
       out.passScores = w.dragons[2].passed && AB.game.score - before >= 1000;
       for (let i = 0; i < 500; i++) { await raf(); w.shots.length = 0; if (AB.game.scene === 'clear') break; }

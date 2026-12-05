@@ -76,12 +76,15 @@ export class World {
     // The two lifts before a dragon are its room's start and middle shafts.
     this.dragons = dragonMarks.map((m, i) => {
       const opt = (L.dragons || [])[i] || {};
-      const x = m.c * K.TILE, feetY = (m.r + 1) * K.TILE;
+      const x = m.c * K.TILE;
+      // the tunnel is drawn fresh each attempt unless the level pins it
+      const tunnel = opt.tunnel === 'random' ? Math.floor(Math.random() * 3) : tunnelOf((m.r + 1) * K.TILE);
       const lifts = this.platforms.filter((pl) => pl.kind === 'lift' && pl.x < x).sort((a, b) => a.x - b.x);
       const mid = lifts[lifts.length - 1], start = lifts[lifts.length - 2] || mid;
-      return { x, y: feetY, w: DRAGON_W, h: DRAGON_H, tunnel: tunnelOf(feetY), variant: i % A.PAL_DRAGON.length,
-        mode: opt.mode || 'none', fireEvery: opt.fireEvery || 110, fireSpeed: opt.fireSpeed || 2,
-        midX: mid ? mid.x : x, roomStartX: start ? start.x : x, switched: false, entered: false, passed: false, mouth: 0 };
+      const roomStartX = start ? start.x : x, midX = mid ? mid.x : x;
+      return { x, y: tunnelFeetY(tunnel), w: DRAGON_W, h: DRAGON_H, tunnel, variant: i % A.PAL_DRAGON.length,
+        mode: opt.mode || 'none', fireEvery: opt.fireEvery || 150, fireSpeed: opt.fireSpeed || 1.3,
+        midX, roomStartX, switchX: roomStartX + (midX - roomStartX) / 2, switched: false, entered: false, passed: false, mouth: 0 };
     });
     this.ghostFire = L.ghostFire ? { every: L.ghostFire.every || 300, untilX: (L.ghostFire.untilCol || this.cols) * K.TILE } : null;
     this.castleX = this.castleCol * K.TILE;
@@ -538,30 +541,34 @@ export class World {
     this.game.audio.fireball();
   }
 
-  // The dragon breathes fire down its tunnel once Chase is near its room. In 'random' mode it moves to another
-  // tunnel when Chase passes the room's middle shaft; in 'hunt' mode it moves to Chase's tunnel. Passing it scores.
+  // The dragon breathes fire down its tunnel from two screens out until it is passed, so the fire in a tunnel is
+  // the tell before every lift. A quarter of the way into the room (well before the middle shaft) a 'random'
+  // dragon moves to any tunnel and a 'hunt' dragon to Chase's, roaring and breathing at once: that tunnel is
+  // burning in view by the time Chase reaches the middle lift, which is where he answers it. Passing it scores.
+  breathe(d) {
+    this.shots.push({ kind: 'dfire', x: d.x - 12, y: d.y - 14, w: 12, h: 8, vx: -d.fireSpeed, vy: 0, alive: true });
+    d.mouth = 20;
+    this.game.audio.fireball();
+  }
   updateDragon(d) {
     const p = this.player;
     if (d.mouth > 0) d.mouth--;
-    const near = p.x > d.roomStartX - 2 * K.VIEW_W && p.x < d.x + K.VIEW_W;
+    const near = p.x > d.roomStartX - 2 * K.VIEW_W && !d.passed;
     if (!d.entered && p.x > d.roomStartX) { d.entered = true; this.game.audio.roar(); d.mouth = 30; }
-    if (near && this.frame % d.fireEvery === 0) {
-      this.shots.push({ kind: 'dfire', x: d.x - 12, y: d.y - 14, w: 12, h: 8, vx: -d.fireSpeed, vy: 0, alive: true });
-      d.mouth = 20;
-      this.game.audio.fireball();
-    }
-    if (!d.switched && d.mode !== 'none' && p.x + p.w > d.midX) {
+    if (near && this.frame % d.fireEvery === 0) this.breathe(d);
+    if (!d.switched && d.mode !== 'none' && p.x + p.w > d.switchX) {
       d.switched = true;
       let t = d.tunnel;
       if (d.mode === 'hunt') t = tunnelOf(p.y + p.h);
-      else { const others = [0, 1, 2].filter((i) => i !== d.tunnel); t = others[Math.floor(Math.random() * others.length)]; }
+      else t = Math.floor(Math.random() * 3);
       if (t !== d.tunnel) {
         this.puff(d.x + 8, d.y - 24); this.puff(d.x + 8, d.y - 8);
         d.tunnel = t; d.y = tunnelFeetY(t);
         this.puff(d.x + 8, d.y - 24); this.puff(d.x + 8, d.y - 8);
-        d.mouth = 30;
-        this.game.audio.roar();
       }
+      d.mouth = 30;
+      this.game.audio.roar();
+      this.breathe(d);
     }
     if (!d.passed && p.x > d.x + d.w) {
       d.passed = true;
@@ -862,7 +869,7 @@ export class World {
     }
     // a dragon still off the right edge of the screen is announced by a blinking flame at its tunnel's height
     for (const d of this.dragons) {
-      if (d.passed || d.x - 4 <= cam + K.VIEW_W || this.player.x < d.roomStartX - 32 || Math.floor(this.frame / 8) % 2) continue;
+      if (d.passed || d.x - 4 <= cam + K.VIEW_W || this.player.x < d.roomStartX - 2 * K.VIEW_W || Math.floor(this.frame / 12) % 3 === 2) continue;
       ctx.drawImage(sprite(A.FLAME[0], A.PAL_FLAME), K.VIEW_W - 16, Math.round(d.y - 18));
     }
     const flameFrame = A.FLAME[Math.floor(this.frame / 4) % 2];

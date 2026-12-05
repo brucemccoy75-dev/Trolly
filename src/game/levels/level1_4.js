@@ -3,8 +3,9 @@ import { level } from './format.js';
 // Level 1-4: the dragon's keep. A castle approach where stray flames fly in from the right every 5 seconds at any
 // height (they pass through everything), then three boss rooms. Each room is three stacked tunnels (2 tiles tall,
 // floors on rows 3, 6 and 9) joined by a lift shaft at the start and another in the middle. A dragon sits at the
-// right end of one tunnel and breathes fire down it: be in another tunnel to pass. Dragon 2 moves to a random other
-// tunnel when Chase passes the middle shaft; dragon 3 moves to Chase's tunnel. The gate is past the third dragon.
+// right end of one tunnel (drawn at random each attempt) and breathes fire down it: be in another tunnel to pass.
+// A quarter of the way in, dragon 2 moves to a random tunnel and dragon 3 to Chase's; both breathe at once so the
+// new tunnel is burning in view before the middle lift. The gate is past the third dragon.
 // Legend in format.js.
 // A room is 44 columns: start shaft at columns 1-3, middle shaft at 21-23, the dragon at column 41. The long halls
 // give the fire time to be seen coming. Each tunnel holds a few coins.
@@ -97,11 +98,11 @@ const SEG = [
     '################',
     'GGGGGGGGGGGGGGGG',
   ],
-  // 5: room 1 — dragon in the top tunnel, stays put
+  // 5: room 1 — the dragon stays where it starts (the D row is only the fallback when tunnels are not random)
   ROOM(2),
-  // 6: room 2 — dragon in the middle tunnel, moves to another when Chase passes the middle shaft
+  // 6: room 2 — the dragon moves to a random tunnel a quarter of the way in
   ROOM(5),
-  // 7: room 3 — dragon in the bottom tunnel, moves to Chase's tunnel at the middle shaft
+  // 7: room 3 — the dragon moves to Chase's tunnel a quarter of the way in
   ROOM(8),
   // 8: the tunnels end, drop to the floor, the gate
   [
@@ -123,9 +124,9 @@ const L = level({
   name: '1-4', segs: SEG, startCol: 2, theme: 'castle', speed: 1.5,
   stopSeconds: 14,
   dragons: [
-    { mode: 'none', fireEvery: 110, fireSpeed: 2.0 },
-    { mode: 'random', fireEvery: 90, fireSpeed: 2.4 },
-    { mode: 'hunt', fireEvery: 70, fireSpeed: 2.8 },
+    { tunnel: 'random', mode: 'none', fireEvery: 150, fireSpeed: 1.3 },
+    { tunnel: 'random', mode: 'random', fireEvery: 130, fireSpeed: 1.5 },
+    { tunnel: 'random', mode: 'hunt', fireEvery: 110, fireSpeed: 1.7 },
   ],
 });
 // stray flames stop once the camera reaches the first boss room
