@@ -25,7 +25,7 @@ fit();
 
 // ---- game state ----
 const audio = new Audio();
-const input = new Input(document.getElementById('zone-stop'), document.getElementById('zone-jump'));
+const input = new Input(document.getElementById('zone-stop'), document.getElementById('zone-jump'), canvas);
 
 const game = {
   audio, input,
@@ -44,7 +44,7 @@ const game = {
     if (this.lives < 0) { setScene('gameover'); audio.gameOver(); }
     else { this.world.reset(); audio.startMusic(); }
   },
-  onClear(bonus) { this.score += bonus; this.clearBonus = bonus; setScene('clear'); },
+  onClear(bonus) { this.score += bonus; this.clearBonus = bonus; this.carry = { big: this.world.player.big, fire: this.world.player.fire }; setScene('clear'); },
 };
 try { game.hi = parseInt(localStorage.getItem('ab.hi') || '0', 10) || 0; } catch (e) { /* ignore */ }
 // The level the last run ended on, so a lost game can be continued from the title.
@@ -61,25 +61,15 @@ function setScene(name) {
   game.sceneTimer = 0;
   if (name === 'gameover' || name === 'clear') saveHi();
   if (name === 'title') audio.stopMusic();
-  devBar.classList.toggle('shown', name === 'title');
 }
 
-// Dev level select on the title: a button per level (and keys 1-4). Starts a fresh game on that level.
-const devBar = document.getElementById('dev');
-LEVELS.forEach((lv, i) => {
-  const b = document.createElement('button');
-  b.type = 'button'; b.textContent = lv.name;
-  b.addEventListener('pointerdown', (e) => e.stopPropagation());
-  b.addEventListener('click', () => { if (game.scene === 'title') { audio.unlock(); startGameAt(i); } });
-  devBar.appendChild(b);
-});
-devBar.classList.toggle('shown', game.scene === 'title');
+// Number keys start a level straight from the title or the level select.
 window.addEventListener('keydown', (e) => {
   const n = /^Digit([1-9])$/.exec(e.code);
-  if (n && game.scene === 'title' && n[1] - 1 < LEVELS.length) startGameAt(n[1] - 1);
+  if (n && (game.scene === 'title' || game.scene === 'select') && n[1] - 1 < LEVELS.length) startGameAt(n[1] - 1);
 });
 function startGameAt(index) {
-  game.score = 0; game.coins = 0; game.lives = K.START_LIVES;
+  game.score = 0; game.coins = 0; game.lives = K.START_LIVES; game.carry = null;
   startLevel(index);
 }
 
@@ -87,6 +77,12 @@ function startLevel(index) {
   game.levelIndex = index;
   saveLevel(index);
   game.world = new World(LEVELS[index], game);
+  // Chase starts the next level as he finished the last one (grown, with fire). A death still restarts small.
+  if (game.carry && game.carry.big) {
+    const w = game.world;
+    w.grow(); w.freeze = 0; w.player.growAnim = 0;
+    w.player.fire = !!game.carry.fire;
+  }
   setScene('play');
   audio.startMusic();
 }
@@ -97,7 +93,7 @@ function nextLevel() {
 }
 // Continue: fresh lives on the level the run ended on. Score and coins carry on, the high score is unaffected.
 function continueGame(index) {
-  game.lives = K.START_LIVES;
+  game.lives = K.START_LIVES; game.carry = null;
   startLevel(index);
 }
 
@@ -119,10 +115,62 @@ const touchDevice = typeof window.matchMedia === 'function' && window.matchMedia
 let holdFrames = 0; // STOP held on a menu screen: a one second hold picks the second option
 function updateTitle() {
   game.sceneTimer++;
-  holdFrames = input.stop ? holdFrames + 1 : 0;
-  if (savedLevel > 0 && holdFrames >= 45) { holdFrames = 0; input.consumeAnyPress(); input.consumeJumpPress(); game.score = 0; game.coins = 0; continueGame(savedLevel); return; }
-  if (game.sceneTimer > 20 && !input.stop && input.consumeAnyPress()) { input.consumeJumpPress(); startGame(); }
+  input.consumeTap();
+  if (game.sceneTimer > 20 && input.consumeAnyPress()) { input.consumeJumpPress(); selectCursor = savedLevel; setScene('select'); }
   else input.consumeJumpPress();
+}
+
+// Level select (the future tutorial screen): one big panel per level. Tap a panel, or move the cursor with
+// STOP and start with JUMP, or press the level's number.
+let selectCursor = 0;
+const PANEL_W = 64, PANEL_H = 80, PANEL_GAP = 10, PANEL_Y = 54;
+const panelX = (i) => Math.round((K.VIEW_W - (LEVELS.length * PANEL_W + (LEVELS.length - 1) * PANEL_GAP)) / 2 + i * (PANEL_W + PANEL_GAP));
+const LEVEL_BLURB = { '1-1': 'GRASS', '1-2': 'CASTLE', '1-3': 'TREETOPS', '1-4': 'DRAGON' };
+function updateSelect() {
+  game.sceneTimer++;
+  const tap = input.consumeTap();
+  if (game.sceneTimer <= 15) { input.consumeAnyPress(); input.consumeJumpPress(); return; }
+  if (tap) {
+    input.consumeAnyPress(); input.consumeJumpPress();
+    for (let i = 0; i < LEVELS.length; i++) {
+      const x = panelX(i);
+      if (tap.x >= x - 4 && tap.x < x + PANEL_W + 4 && tap.y >= PANEL_Y - 4 && tap.y < PANEL_Y + PANEL_H + 4) { startGameAt(i); return; }
+    }
+    return;
+  }
+  if (input.consumeJumpPress()) { input.consumeAnyPress(); startGameAt(selectCursor); return; }
+  if (input.consumeAnyPress()) { if (input.stop) selectCursor = (selectCursor + 1) % LEVELS.length; }
+}
+function renderSelect() {
+  ctx.fillStyle = '#5c94fc'; ctx.fillRect(0, 0, K.VIEW_W, K.VIEW_H);
+  ctx.drawImage(cloudSprite(1), 20, 14);
+  ctx.drawImage(cloudSprite(2), 250, 24);
+  for (let c = 0; c < K.VIEW_W / K.TILE; c++) {
+    ctx.drawImage(tiles.ground(), c * K.TILE, 9 * K.TILE);
+    ctx.drawImage(tiles.groundFill(), c * K.TILE, 10 * K.TILE);
+  }
+  drawTextCentered(ctx, 'SELECT LEVEL', K.VIEW_W / 2, 14, '#fcfcfc', 2);
+  drawTextCentered(ctx, touchDevice ? 'TAP A LEVEL' : 'SHIFT: NEXT   SPACE: GO   1-4: PICK', K.VIEW_W / 2, 36, '#fce8a0');
+  const blink = Math.floor(game.sceneTimer / 20) % 2 === 0;
+  for (let i = 0; i < LEVELS.length; i++) {
+    const x = panelX(i), y = PANEL_Y, lv = LEVELS[i];
+    const castle = lv.theme === 'castle';
+    const hot = !touchDevice && i === selectCursor;
+    ctx.fillStyle = hot && blink ? '#f8d800' : '#000000'; ctx.fillRect(x - 2, y - 2, PANEL_W + 4, PANEL_H + 4);
+    ctx.fillStyle = castle ? '#202020' : '#3c8cf8'; ctx.fillRect(x, y, PANEL_W, PANEL_H);
+    // a little scene: ground strip and the level's landmark
+    ctx.fillStyle = castle ? '#6c6c6c' : '#2c9c2c'; ctx.fillRect(x, y + PANEL_H - 14, PANEL_W, 14);
+    // landmarks sit on the strip, under the name: a small castle, a lobber, a hill, the dragon
+    const groundY = y + PANEL_H - 14;
+    if (lv.name === '1-1') { const cs = castleSprite(), ch = 30, cw = Math.round(cs.width * ch / cs.height); ctx.drawImage(cs, x + (PANEL_W - cw) / 2, groundY - ch, cw, ch); }
+    if (lv.name === '1-2') ctx.drawImage(sprite(A.TURRET, A.PAL_LOBBER), x + 24, groundY - 16);
+    if (lv.name === '1-3') { const h = hillSprite(1); const hh = 24, hw = Math.round(h.width * hh / h.height); ctx.drawImage(h, x + (PANEL_W - hw) / 2, groundY - hh, hw, hh); }
+    if (lv.name === '1-4') ctx.drawImage(sprite(A.DRAGON, A.PAL_DRAGON[2]), x + 16, groundY - 30);
+    drawTextCentered(ctx, lv.name, x + PANEL_W / 2, y + 8, '#fcfcfc', 2);
+    drawTextCentered(ctx, LEVEL_BLURB[lv.name] || '', x + PANEL_W / 2, y + 26, '#f8d800');
+    if (i === savedLevel && savedLevel > 0) drawTextCentered(ctx, 'LAST', x + PANEL_W / 2, y + PANEL_H - 10, '#fce8a0');
+  }
+  drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 162, '#fcfcfc');
 }
 function renderTitle() {
   ctx.fillStyle = '#5c94fc'; ctx.fillRect(0, 0, K.VIEW_W, K.VIEW_H);
@@ -159,13 +207,11 @@ function renderTitle() {
     drawTextCentered(ctx, 'TO JUMP', K.VIEW_W * 3 / 4, 122, '#fcfcfc', 3);
     drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 150, '#fcfcfc');
     const blink = Math.floor(game.sceneTimer / 30) % 2 === 0;
-    if (savedLevel > 0) drawTextCentered(ctx, 'TAP: NEW GAME   HOLD LEFT: CONTINUE ' + LEVELS[savedLevel].name, K.VIEW_W / 2, 164, blink ? '#fce8a0' : '#fcfcfc');
-    else if (blink) drawTextCentered(ctx, 'TAP TO START', K.VIEW_W / 2, 164, '#fce8a0');
+    if (blink) drawTextCentered(ctx, 'TAP TO START', K.VIEW_W / 2, 164, '#fce8a0');
   } else {
     drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 106, '#fcfcfc');
     const blink = Math.floor(game.sceneTimer / 30) % 2 === 0;
-    if (savedLevel > 0) drawTextCentered(ctx, 'SPACE: NEW GAME   HOLD SHIFT: CONTINUE ' + LEVELS[savedLevel].name, K.VIEW_W / 2, 120, blink ? '#fce8a0' : '#fcfcfc');
-    else if (blink) drawTextCentered(ctx, 'PRESS SPACE TO START', K.VIEW_W / 2, 120, '#fcfcfc');
+    if (blink) drawTextCentered(ctx, 'PRESS SPACE TO START', K.VIEW_W / 2, 120, '#fcfcfc');
     drawTextCentered(ctx, 'SHIFT: STOP    SPACE: JUMP', K.VIEW_W / 2, 164, '#fce8a0');
   }
 }
@@ -175,6 +221,7 @@ function updatePlay() { game.world.update(input); }
 function renderPlay() {
   game.world.render(ctx);
   drawHud(ctx, game, game.world);
+  renderStarBanner();
   if (game.debug) drawDebug(ctx, game.world);
   const p = game.world.player;
   if (p.dead && p.deadReason === 'timeout') drawTextCentered(ctx, 'OUT OF STOP TIME', K.VIEW_W / 2, 80, '#f83800');
@@ -206,6 +253,15 @@ function renderGameOver() {
     drawTextCentered(ctx, (touchDevice ? 'HOLD LEFT' : 'HOLD SHIFT') + ': TITLE', K.VIEW_W / 2, 136, '#a0a0a0');
   }
 }
+function renderStarBanner() {
+  const p = game.world.player;
+  if (!(p.star > 0)) return;
+  const fast = p.star < 120;
+  const on = Math.floor(game.world.frame / (fast ? 3 : 6)) % 2 === 0;
+  if (!on) return;
+  const cols = ['#fcfcfc', '#f8d800', '#f83800', '#58d854'];
+  drawTextCentered(ctx, fast ? 'STAR FADING' : 'STAR POWER!', K.VIEW_W / 2, 24, cols[Math.floor(game.world.frame / 4) % cols.length], 2);
+}
 function renderClear() {
   game.world.render(ctx);
   drawHud(ctx, game, game.world);
@@ -227,6 +283,7 @@ function frame(now) {
   while (acc >= STEP) {
     switch (game.scene) {
       case 'title': updateTitle(); break;
+      case 'select': updateSelect(); break;
       case 'play': updatePlay(); break;
       case 'gameover': case 'clear': updateEnd(); break;
     }
@@ -234,6 +291,7 @@ function frame(now) {
   }
   switch (game.scene) {
     case 'title': renderTitle(); break;
+    case 'select': renderSelect(); break;
     case 'play': renderPlay(); break;
     case 'gameover': renderGameOver(); break;
     case 'clear': renderClear(); break;

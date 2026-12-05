@@ -11,15 +11,20 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await page.goto(URL, { waitUntil: 'load' });
   await page.waitForTimeout(500);
+  // title -> level select -> 1-1
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  const selectShown = await page.evaluate(() => AB.game.scene === 'select');
   await page.keyboard.press('Space');
   await page.waitForTimeout(300);
 
-  const res = await page.evaluate(async () => {
+  const res = await page.evaluate(async (selectShown) => {
     const raf = () => new Promise(r => requestAnimationFrame(r));
     const down = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code }));
     const up = (code) => window.dispatchEvent(new KeyboardEvent('keyup', { code }));
     const out = {};
     let w = AB.game.world;
+    out.selectScreen = selectShown && AB.game.scene === 'play' && w.level.name === '1-1';
     for (let i = 0; i < 30; i++) await raf();
     out.runs = w.player.x > 40 && w.player.vx > 0;
     down('ShiftLeft'); for (let i = 0; i < 30; i++) await raf();
@@ -190,8 +195,24 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
     out.gameOver = AB.game.scene === 'gameover';
     AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
     out.continuesAt12 = AB.game.scene === 'play' && AB.game.world.level.name === '1-2' && AB.game.lives === 3;
+    // ---- level select by tap: a tap on the fourth panel starts 1-4; the stomp-bounce rule is in the checker ----
+    AB.setScene('select'); for (let i = 0; i < 20; i++) await raf();
+    AB.game.input.tap = { x: 262 + 32, y: 54 + 40 }; await raf(); await raf();
+    out.tapSelects = AB.game.scene === 'play' && AB.game.world.level.name === '1-4';
+    // ---- power state carries to the next level; the castle sits in the ground; fireworks on entry ----
+    AB.startGameAt(0); await raf();
+    w = AB.game.world; w.spawns.forEach(s => s.done = true);
+    out.castleSeated = w.castleY === 9 * 16 - w.exitSprite().height + 3;
+    out.walkerRow = w.spawns.filter(s => s.type === 'blob' && s.col > 100 && s.col < 130).length >= 5;
+    if (!w.player.big) w.grow(); w.freeze = 0; w.player.fire = true;
+    w.player.x = w.castleX - 60; w.camX = w.player.x - 80;
+    let sparks = false;
+    for (let i = 0; i < 400; i++) { await raf(); if (w.particles.some(pt => pt.kind === 'spark')) sparks = true; if (AB.game.scene === 'clear') break; }
+    out.fireworks = sparks && AB.game.scene === 'clear';
+    AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
+    out.carriesPower = AB.game.scene === 'play' && AB.game.world.level.name === '1-2' && AB.game.world.player.big && AB.game.world.player.fire;
     return out;
-  });
+  }, selectShown);
   await browser.close();
 
   const failed = Object.entries(res).filter(([, v]) => !v).map(([k]) => k);

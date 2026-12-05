@@ -80,6 +80,20 @@ const SEG = [
     '########################',
     'GGGGGGGGGGGGGGGGGGGGGGGG',
   ],
+  // 4b: five walkers in a row a few paces past the star, to be run through while it lasts
+  [
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '......w.w.w.w.w.....',
+    '####################',
+    'GGGGGGGGGGGGGGGGGGGG',
+  ],
   // 5: pit (3 wide) with floating platform, then coins
   [
     '........................',

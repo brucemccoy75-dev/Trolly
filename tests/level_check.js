@@ -29,9 +29,20 @@ function surfacesOf(level) {
   return { cols, tops, movers };
 }
 
+// A stomp bounces Chase forward about 2.5 tiles (he cannot jump again until he lands), so no enemy may be placed
+// with a bottomless gap within this many columns to its right.
+const BOUNCE_COLS = 4;
+const ENEMY = new Set(['w', 'j', 's', 'z']);
+
 function check(level) {
   const { cols, tops, movers } = surfacesOf(level);
   const problems = [];
+  for (let r = 0; r < 11; r++) for (let c = 0; c < cols; c++) {
+    if (!ENEMY.has(level.rows[r][c])) continue;
+    for (let d = 1; d <= BOUNCE_COLS && c + d < cols; d++) {
+      if (tops[c + d].length === 0 && !movers.some(m => c + d >= m.c0 && c + d <= m.c1)) { problems.push(`enemy '${level.rows[r][c]}' at col ${c}: bottomless gap ${d} column(s) to its right (stomp bounce)`); break; }
+    }
+  }
   // Walk every standable top; where the next column has no top at the same row, that is an edge: look for a landing.
   for (let c = 0; c < cols - 1; c++) {
     for (const r of tops[c]) {

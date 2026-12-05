@@ -198,3 +198,29 @@ and going up costs STOP time: a tunnel choice costs roughly 0, 0.3 or 1.3 second
 **Dragon art** is procedural for now (three colour variants, closed and open-mouth frames) and is swapped for
 image art like the enemies when it arrives.
 
+### Level select screen
+The title now leads to a level select screen (one panel per level, tappable, with a keyboard cursor and
+number keys). It replaces the title's hold-to-continue and the small dev buttons, which were too easy to
+miss on a phone, and it is the home of the tutorial later.
+
+### Enemies never sit before a death gap
+A stomp bounces Chase forward about 2.5 tiles with no second jump available, so an enemy placed just before
+a pit turned a clean kill into a death (the turret on the 1-3 tree island, walkers on narrow pillars). The
+level checker (`tests/level_check.js`) now fails any enemy mark with a bottomless gap within 4 columns to its
+right, and every level was adjusted to pass: enemies moved to the left ends of their islands or onto wider
+ones.
+
+### Power state carries over
+Chase starts the next level as he finished the last one (grown and/or with fire). A death still restarts
+small, and a new game or a continue after game over starts small too.
+
+### Star power you cannot miss
+Image art has no palette swap, so star power only showed as a faint flicker. Now Chase cycles through solid
+rainbow tints, trails sparkles, and a "STAR POWER!" banner sits under the HUD; the last two seconds switch to
+"STAR FADING" with a faster blink. 1-1 gained a row of five walkers past the star block so the power has
+something to run through, and 1-3 gained three more power-up blocks.
+
+### Castle seat and fireworks
+The castle image's bottom rows are its ragged footing; it is drawn 3 px into the ground so it sits on the grass.
+Entering it sets off fireworks over the towers during the clear fanfare.
+

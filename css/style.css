@@ -28,16 +28,3 @@ html, body {
 }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
-
-/* dev level select: a row of small buttons on the title screen, bottom left of the game area */
-#dev {
-  position: absolute; left: max(8px, env(safe-area-inset-left)); bottom: max(6px, env(safe-area-inset-bottom));
-  display: none; gap: 4px; z-index: 3;
-}
-#dev.shown { display: flex; }
-#dev button {
-  font: inherit; font-size: 11px; line-height: 1; padding: 6px 8px; color: #fcfcfc; background: rgba(0,0,0,0.55);
-  border: 1px solid rgba(255,255,255,0.4); border-radius: 3px; touch-action: manipulation; cursor: pointer;
-}
-#dev button:active { background: #c84c0c; }
-

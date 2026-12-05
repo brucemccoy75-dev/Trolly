@@ -37,9 +37,9 @@ Deploys from `main` via `.github/workflows/pages.yml`. Once Pages is enabled
 
 https://brucemccoy75-dev.github.io/acceleration-brothers/ (after the repo rename)
 
-## Dev level select
+## Level select
 
-The title screen has a row of small buttons, one per level, at the bottom left; the number keys 1-4 do the same. Each starts a fresh game on that level.
+After the title comes a level select screen with one big panel per level: tap a panel, or move the cursor with STOP and start with JUMP, or press the level's number. It will grow into the tutorial screen. Each panel starts a fresh game on that level. Finishing a level carries Chase's power state (grown, fire) into the next one; a death restarts small.
 
 ## Continue
 

@@ -1,6 +1,8 @@
 // Two actions: STOP (hold) and JUMP (tap / hold). Touch zones + keyboard.
 export class Input {
-  constructor(stopEl, jumpEl) {
+  constructor(stopEl, jumpEl, canvas = null) {
+    this.canvas = canvas;
+    this.tap = null; // last pointer-down position in canvas pixels, for menus; consumed by consumeTap()
     this.stop = false;
     this.jump = false;
     this._jumpPressed = false; // edge, consumed each frame
@@ -23,6 +25,10 @@ export class Input {
         e.preventDefault();
         this.touched = true;
         pointers.set(e.pointerId, which);
+        if (this.canvas) {
+          const r = this.canvas.getBoundingClientRect();
+          this.tap = { x: (e.clientX - r.left) / r.width * this.canvas.width, y: (e.clientY - r.top) / r.height * this.canvas.height };
+        }
         press(which);
       });
       const up = (e) => {
@@ -65,4 +71,5 @@ export class Input {
   // Returns true once per press of JUMP.
   consumeJumpPress() { const p = this._jumpPressed; this._jumpPressed = false; return p; }
   consumeAnyPress() { const p = this._anyPressed; this._anyPressed = false; return p; }
+  consumeTap() { const t = this.tap; this.tap = null; return t; }
 }

@@ -16,6 +16,23 @@ const DRAGON_W = 28, DRAGON_H = 30;
 const tunnelFeetY = (t) => (3 + 3 * t) * K.TILE;       // tunnel 0 is the top one (floor row 3), 2 the bottom (row 9)
 const tunnelOf = (feetY) => feetY <= 3 * K.TILE + 2 ? 0 : feetY <= 6 * K.TILE + 2 ? 1 : 2;
 
+// A copy of a frame filled with one colour where it is opaque (cached per frame and colour).
+const tintCache = new Map();
+function tintedFrame(img, color) {
+  const key = color;
+  let byColor = tintCache.get(img);
+  if (!byColor) { byColor = new Map(); tintCache.set(img, byColor); }
+  let c = byColor.get(key);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.8; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+    byColor.set(key, c);
+  }
+  return c;
+}
+
 function overlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
@@ -70,7 +87,8 @@ export class World {
     this.castleX = this.castleCol * K.TILE;
     // The exit: the castle outdoors, a gate in castle levels. Chase finishes by walking into its door.
     const exit = this.exitSprite();
-    this.castleY = 9 * K.TILE - exit.height;
+    // the castle image's bottom rows are its ragged footing: sink them 3 px into the ground so it sits, not floats
+    this.castleY = 9 * K.TILE - exit.height + (this.theme === 'castle' || !art.castle ? 0 : 3);
     this.doorX = this.castleX + exit.width / 2;
     this.updatePlatforms();
 
@@ -568,7 +586,16 @@ export class World {
     if (this.speedFlash > 0) this.speedFlash--;
     for (const b of this.bumps) b.t--;
     this.bumps = this.bumps.filter(b => b.t > 0);
-    for (const pt of this.particles) { pt.t--; if (pt.kind === 'brick') { pt.vy += 0.25; pt.x += pt.vx; pt.y += pt.vy; } }
+    for (const pt of this.particles) {
+      pt.t--;
+      if (pt.kind === 'brick') { pt.vy += 0.25; pt.x += pt.vx; pt.y += pt.vy; }
+      else if (pt.kind === 'spark') { pt.vy += 0.04; pt.x += pt.vx; pt.y += pt.vy; }
+    }
+    // star power: a trail of sparkles behind Chase so the state is unmistakable
+    const p = this.player;
+    if (p && p.star > 0 && !p.dead && this.frame % 2 === 0) {
+      this.particles.push({ kind: 'spark', x: p.x + Math.random() * p.w, y: p.y + Math.random() * p.h, vx: -0.6 - Math.random() * 0.6, vy: -0.3 - Math.random() * 0.5, t: 14, color: ['#fcfcfc', '#f8d800', '#f83800', '#58d854'][Math.floor(Math.random() * 4)] });
+    }
     this.particles = this.particles.filter(pt => pt.t > 0);
     for (const s of this.pops) { s.t--; s.y -= 0.6; }
     this.pops = this.pops.filter(s => s.t > 0);
@@ -706,6 +733,17 @@ export class World {
   updateClearing() {
     const p = this.player;
     this.clearing++;
+    // fireworks over the castle once Chase is inside
+    if (p.hidden && this.clearing % 18 === 0) {
+      const cx = this.castleX + 20 + Math.random() * (this.exitSprite().width - 40), cy = 16 + Math.random() * 48;
+      const cols = ['#fcfcfc', '#f8d800', '#f83800', '#58d854', '#3cbcfc', '#f878f8'];
+      const col = cols[Math.floor(Math.random() * cols.length)];
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2, sp = 1.2 + Math.random() * 0.8;
+        this.particles.push({ kind: 'spark', x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 28 + Math.floor(Math.random() * 10), color: col });
+      }
+      this.game.audio.firework();
+    }
     if (!p.hidden) {
       p.vx = Math.max(1, p.vx);
       p.anim += p.vx * 0.12;
@@ -824,6 +862,7 @@ export class World {
 
     for (const pt of this.particles) {
       if (pt.kind === 'brick') { ctx.fillStyle = '#c84c0c'; ctx.fillRect(Math.round(pt.x - cam), Math.round(pt.y), 6, 6); ctx.fillStyle = '#e45c10'; ctx.fillRect(Math.round(pt.x - cam), Math.round(pt.y), 6, 1); }
+      else if (pt.kind === 'spark') { const s2 = pt.t > 8 ? 2 : 1; ctx.fillStyle = pt.t % 4 < 2 ? pt.color : '#fcfcfc'; ctx.fillRect(Math.round(pt.x - cam), Math.round(pt.y), s2, s2); }
       else ctx.drawImage(sprite(A.PUFF, A.PAL_PUFF), Math.round(pt.x - cam) + 1, Math.round(pt.y) + 1);
     }
     for (const s of this.pops) drawTextShadow(ctx, s.text, Math.round(s.x - cam), Math.round(s.y), s.color || '#fcfcfc');
@@ -963,9 +1002,11 @@ export class World {
       else { const run = [f.run1, f.run2, f.run3].filter(Boolean); img = run[Math.floor(p.anim) % run.length]; }
       const dx = Math.round(p.x + p.w / 2 - cam - img.width / 2);
       const dy = Math.round(p.y + p.h) - img.height;
-      if (p.star > 0 && Math.floor(this.frame / 3) % 2) ctx.globalAlpha = 0.55;
-      ctx.drawImage(img, dx, dy);
-      ctx.globalAlpha = 1;
+      if (p.star > 0 && (p.star > 120 || Math.floor(this.frame / 4) % 2)) {
+        // star power: Chase cycles through solid rainbow colours, like the original's palette flash
+        const cols = ['#fcfcfc', '#f8d800', '#f83800', '#58d854'];
+        ctx.drawImage(tintedFrame(img, cols[Math.floor(this.frame / 3) % cols.length]), dx, dy);
+      } else ctx.drawImage(img, dx, dy);
       return;
     }
     const set = big ? A.CHASE_BIG : A.CHASE_SMALL;
