@@ -2,7 +2,7 @@
 import * as K from './constants.js';
 import { sprite, drawTextShadow } from '../engine/gfx.js';
 import * as A from '../art/sprites.js';
-import { tiles, castleSprite, hillSprite, cloudSprite, bushSprite, signSprite } from '../art/tiles.js';
+import { tiles, art, castleSprite, hillSprite, cloudSprite, bushSprite, signSprite } from '../art/tiles.js';
 
 const SOLID = new Set(['#', 'G', 'B', '?', 'M', 'S', 'x', '=', 'T', 'P', 'U']);
 const ENEMY_CHARS = { w: 'blob', j: 'hopper', s: 'turret', z: 'lobber' };
@@ -579,7 +579,12 @@ export class World {
         if (t === '.' || t === 'H') continue;
         let img = null;
         switch (t) {
-          case '#': img = tiles.ground(); break;
+          case '#':
+            // pit lips: ground top next to a gap gets the rounded edge tile when the art provides one
+            if (art.groundTopL && this.tileAt(c - 1, r) === '.' && this.tileAt(c - 1, r + 1) === '.') img = art.groundTopL;
+            else if (art.groundTopR && this.tileAt(c + 1, r) === '.' && this.tileAt(c + 1, r + 1) === '.') img = art.groundTopR;
+            else img = tiles.ground();
+            break;
           case 'G': img = tiles.groundFill(); break;
           case 'B': img = tiles.brick(); break;
           case '?': case 'M': case 'S': img = tiles.question(qFrame); break;

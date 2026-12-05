@@ -108,6 +108,32 @@ export const tiles = {
   castleBrick: () => tile('castleBrick', (ctx) => bricks(ctx, C.castle, C.castleLight, C.castleDark, false)),
 };
 
+// ---- Image tilesets (optional, loaded at boot). Each overrides the procedural tile of the same name. ----
+// assets/tiles/ground.png: a 64x16 strip of 16x16 tiles: ground top, ground fill, top-left pit lip, top-right pit lip.
+export const art = { groundTopL: null, groundTopR: null };
+
+function sliceTile(img, index) {
+  const c = makeCanvas(TILE, TILE);
+  c.getContext('2d').drawImage(img, index * TILE, 0, TILE, TILE, 0, 0, TILE, TILE);
+  return c;
+}
+
+export function loadTileArt(url = 'assets/tiles/ground.png') {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const top = sliceTile(img, 0), fill = sliceTile(img, 1);
+      tiles.ground = () => top;
+      tiles.groundFill = () => fill;
+      art.groundTopL = sliceTile(img, 2);
+      art.groundTopR = sliceTile(img, 3);
+      resolve(true);
+    };
+    img.onerror = () => resolve(false); // keep the procedural tiles
+    img.src = url;
+  });
+}
+
 // 80x80 castle: 5 tiles wide, 5 tall. Door is centered in the bottom two tiles.
 export function castleSprite() {
   let c = cache.get('castle');

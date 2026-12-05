@@ -6,7 +6,7 @@ import { World } from './game/world.js';
 import { drawHud, drawDebug } from './game/hud.js';
 import level1_1 from './game/levels/level1_1.js';
 import * as A from './art/sprites.js';
-import { tiles, hillSprite, cloudSprite, bushSprite, castleSprite } from './art/tiles.js';
+import { tiles, hillSprite, cloudSprite, bushSprite, castleSprite, loadTileArt } from './art/tiles.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -176,7 +176,7 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+loadTileArt().then(() => requestAnimationFrame(frame));
 
 // Exposed for tests and tuning from the console.
 window.AB = { game, K, startGame, setScene };

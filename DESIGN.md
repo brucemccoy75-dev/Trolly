@@ -128,6 +128,7 @@ tests/             Playwright smoke tests, level validation
 - 2026-12-05: Level rule: floating blocks sit on row 6 (block top 3 tiles above Chase's feet, 2-tile gap beneath so big Chase fits under). Fire bud pops out and walks like the mushroom so an auto-runner can catch it. Bushes are not drawn over pits.
 - 2026-12-05: Level rule: no wall facing Chase taller than 3 tiles, ever. Gaps between structures are pits (death), never valleys (dead ends).
 - 2026-12-05: Speed zones are announced: a FAST/SLOW signpost at the boundary, a SPEED UP! / SLOW DOWN banner, a sound cue, and flashing HUD chevrons. Slow-downs ease in rather than snap.
+- 2026-12-05: Art pipeline: owner generates tiles (any size, JPEG ok); Claude recovers the native pixel grid, cuts 16x16 tiles, snaps them to a shared palette and ships them as a PNG strip under assets/tiles/. Image tiles override the procedural ones at boot; procedural stays as the fallback.
 - 2026-12-05: Dev aid: on-screen position stamp (segment, column, x, y) shown during play; D toggles it.
 
 ## 7. Open questions
