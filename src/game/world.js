@@ -142,8 +142,8 @@ export class World {
 
   // A lift waits on its floor. Running Chase crosses it into the bottom tunnel before it moves (it waits a moment
   // after being boarded); holding STOP on it sends it up at once. It pauses at each floor, where running Chase walks
-  // off into that tunnel and a held STOP rides on. STOP costs no timer while the car is moving, only during a
-  // pause. Once nobody is on it, it comes back down to its floor.
+  // off into that tunnel and a held STOP rides straight on without waiting. STOP costs no timer while the car is
+  // moving. Once nobody is on it, it comes back down to its floor.
   updateLift(pl) {
     const rider = this.player && this.player.platform === pl;
     const stop = this.game.input && this.game.input.stop;
@@ -161,7 +161,9 @@ export class World {
         break;
       case 'dwell':
         pl.timer++;
-        if (pl.timer >= LIFT_DWELL) {
+        // a held STOP does not wait out the pause: sitting at an opening with fire in that tunnel is how you get hit
+        if (rider && stop && pl.stop < LIFT_STOPS - 1) { pl.state = 'up'; pl.stop++; pl.timer = 0; }
+        else if (pl.timer >= LIFT_DWELL) {
           if (rider && pl.stop < LIFT_STOPS - 1) { pl.state = 'up'; pl.stop++; pl.timer = 0; }
           else if (rider) { pl.timer = 0; }
           else { pl.state = 'return'; }
@@ -866,11 +868,6 @@ export class World {
     for (const d of this.dragons) {
       if (d.x + 32 < cam || d.x - 4 > cam + K.VIEW_W) continue;
       ctx.drawImage(sprite(d.mouth > 0 ? A.DRAGON_OPEN : A.DRAGON, A.PAL_DRAGON[d.variant]), Math.round(d.x - 2 - cam), Math.round(d.y - DRAGON_H));
-    }
-    // a dragon still off the right edge of the screen is announced by a blinking flame at its tunnel's height
-    for (const d of this.dragons) {
-      if (d.passed || d.x - 4 <= cam + K.VIEW_W || this.player.x < d.roomStartX - 2 * K.VIEW_W || Math.floor(this.frame / 12) % 3 === 2) continue;
-      ctx.drawImage(sprite(A.FLAME[0], A.PAL_FLAME), K.VIEW_W - 16, Math.round(d.y - 18));
     }
     const flameFrame = A.FLAME[Math.floor(this.frame / 4) % 2];
     for (const s of this.shots) {

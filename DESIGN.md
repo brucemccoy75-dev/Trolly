@@ -193,12 +193,14 @@ dragon 2 moves to a random tunnel and dragon 3 to Chase's; both roar and breathe
 burning in view by the time Chase reaches the middle lift, which is where he answers it. A passed dragon stops
 breathing so its leftover fire cannot be mistaken for the next room's. There is always a safe choice: from any
 tunnel the lift reaches every other one, and the flames are slow enough that small Chase can hop one in a pinch.
-A dragon still off screen is announced by a flame marker at the right edge at its tunnel's height.
+(An earlier off-screen marker, a flame pinned to the right edge at the dragon's tunnel height, read as a
+fireball stuck on the frame and is gone; the fire stream and the roar are the tells.)
 
 **Lifts.** A lift rests on its floor with a blinking arrow over it. Running across it costs nothing (that is
 how you take the bottom tunnel: it waits almost a second after being boarded, longer than a running Chase of
 either size needs to cross). Holding STOP on it sends it up at once, one stop (three rows) at a time; it pauses
-a second at each floor, where running Chase walks off into that tunnel and a held STOP rides on. STOP costs no
+a second at each floor, where running Chase walks off into that tunnel and a held STOP rides straight on
+without waiting (sitting at an opening with fire in that tunnel is how you get hit). STOP costs no
 timer while the car is moving, only during a pause, so a tunnel choice costs about 0, 0.2 or 1.2 seconds. Once
 nobody is on it, it returns to its floor. Chase who arrives at a shaft from an upper tunnel drops down it onto
 the lift or the floor, so going down is always free. The first version had faster cars that rose the moment

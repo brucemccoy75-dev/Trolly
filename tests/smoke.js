@@ -156,10 +156,11 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
       const lift = w.platforms.filter(p => p.kind === 'lift')[0], p = w.player;
       p.x = lift.ox + 16; p.y = lift.oy - p.h; p.vy = 0; w.camX = p.x - 80; w.shots.length = 0;
       down('ShiftLeft');
-      let top = false;
-      for (let i = 0; i < 400; i++) { await raf(); w.shots.length = 0; if (p.platform === lift && lift.stop === 2 && lift.state === 'dwell') { top = true; break; } }
+      let top = false, took = 0;
+      for (let i = 0; i < 400; i++) { await raf(); w.shots.length = 0; took = i; if (p.platform === lift && lift.stop === 2 && lift.state === 'dwell') { top = true; break; } }
       up('ShiftLeft');
-      out.liftRidesToTop = top && Math.abs(p.y + p.h - 48) <= 1;
+      // with STOP held the car does not wait out the middle pause: two 48 px climbs at 1 px/frame plus a few frames
+      out.liftRidesToTop = top && Math.abs(p.y + p.h - 48) <= 1 && took < 120;
       // let go: Chase walks off into the top tunnel, and the lift goes home once he is gone
       for (let i = 0; i < 70; i++) { await raf(); w.shots.length = 0; }
       const walkedOff = p.platform === null && p.onGround && p.y + p.h === 48 && p.x > lift.ox + 48;
