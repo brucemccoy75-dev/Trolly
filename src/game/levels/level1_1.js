@@ -8,7 +8,7 @@
 // Floating blocks go on row 6: two tiles above Chase's feet, so big Chase (30 px) still fits under them.
 
 const SEG = [
-  // 0: start — flat, a few coins to learn the jump
+  // 0: start — flat, a few coins to learn the jump, first walker arrives on open ground
   [
     '......................',
     '......................',
@@ -18,11 +18,11 @@ const SEG = [
     '......................',
     '...............H......',
     '..........o.o.o.......',
-    '......................',
+    '....................w.',
     '######################',
     'GGGGGGGGGGGGGGGGGGGGGG',
   ],
-  // 1: first blocks and first walker
+  // 1: first blocks
   [
     '....................',
     '....................',
@@ -32,7 +32,7 @@ const SEG = [
     '....................',
     '....?...B?MB?.......',
     '....................',
-    '..............w.....',
+    '....................',
     '####################',
     'GGGGGGGGGGGGGGGGGGGG',
   ],

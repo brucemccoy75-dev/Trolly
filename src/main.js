@@ -102,7 +102,7 @@ function renderTitle() {
   }
   // logo: the name plate image when loaded, else the drawn fallback
   if (art.title) {
-    ctx.drawImage(art.title, Math.round((K.VIEW_W - art.title.width) / 2), 6);
+    ctx.drawImage(art.title, Math.round((K.VIEW_W - art.title.width) / 2), 4);
   } else {
     ctx.fillStyle = '#c84c0c'; ctx.fillRect(28, 26, 264, 56);
     ctx.fillStyle = '#f8b800'; ctx.fillRect(30, 28, 260, 52);
@@ -121,9 +121,9 @@ function renderTitle() {
   }
   ctx.drawImage(sprite(Math.floor(game.sceneTimer / 8) % 2 ? A.BLOB.walk1 : A.BLOB.walk2, A.PAL_BLOB), 230, 8 * K.TILE);
 
-  drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 92, '#fcfcfc');
+  drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 102, '#fcfcfc');
   if (Math.floor(game.sceneTimer / 30) % 2 === 0) {
-    drawTextCentered(ctx, input.touched ? 'TAP TO START' : 'PRESS SPACE TO START', K.VIEW_W / 2, 106, '#fcfcfc');
+    drawTextCentered(ctx, input.touched ? 'TAP TO START' : 'PRESS SPACE TO START', K.VIEW_W / 2, 114, '#fcfcfc');
   }
   drawTextCentered(ctx, 'HOLD LEFT: STOP    TAP RIGHT: JUMP', K.VIEW_W / 2, 160, '#fce8a0');
   drawTextCentered(ctx, 'KEYS: SHIFT STOP   SPACE JUMP', K.VIEW_W / 2, 168, '#fce8a0');
