@@ -395,19 +395,17 @@ export class World {
       case 'lobber': {
         e.vy = Math.min(K.MAX_FALL, e.vy + K.GRAVITY);
         this.moveAndCollide(e);
-        const dx = (p.x + p.w / 2) - (e.x + e.w / 2);
-        const dy = (p.y + p.h / 2) - (e.y + e.h / 2);
-        if (Math.abs(dx) < 200 && --e.timer <= 0) {
-          e.timer = e.type === 'turret' ? 110 : 130;
-          if (e.type === 'turret') {
-            const len = Math.hypot(dx, dy) || 1;
-            this.shots.push({ kind: 'shot', x: e.x + 4, y: e.y + 2, w: 8, h: 8, vx: dx / len * 1.7, vy: dy / len * 1.7, alive: true });
-          } else {
-            const dir = Math.sign(dx) || -1;
-            const dist = Math.min(1.9, Math.max(0.8, Math.abs(dx) / 110));
-            this.shots.push({ kind: 'lob', x: e.x + 4, y: e.y - 4, w: 8, h: 8, vx: dir * dist, vy: -3.4, alive: true });
+        // Fixed patterns on the level clock, never aimed: a turret fires straight left along its own row every
+        // 2 seconds; a lobber tosses the same arc (about 4 tiles to the left) every 2.5 seconds. Only while on screen.
+        const onScreen = e.x + e.w > this.camX && e.x < this.camX + K.VIEW_W;
+        if (onScreen && e.onGround) {
+          if (e.type === 'turret' && this.frame % 120 === 0) {
+            this.shots.push({ kind: 'shot', x: e.x - 6, y: e.y + 3, w: 8, h: 8, vx: -1.7, vy: 0, alive: true });
+            this.game.audio.fireball();
+          } else if (e.type === 'lobber' && this.frame % 150 === 0) {
+            this.shots.push({ kind: 'lob', x: e.x + 4, y: e.y - 4, w: 8, h: 8, vx: -1.3, vy: -3.4, alive: true });
+            this.game.audio.fireball();
           }
-          this.game.audio.fireball();
         }
         break;
       }
@@ -644,9 +642,10 @@ export class World {
         switch (t) {
           case '#':
             if (castle) { img = tiles.castleBrick(); break; }
-            // pit lips: ground top next to a gap gets the rounded edge tile when the art provides one
-            if (art.groundTopL && this.tileAt(c - 1, r) === '.' && this.tileAt(c - 1, r + 1) === '.') img = art.groundTopL;
-            else if (art.groundTopR && this.tileAt(c + 1, r) === '.' && this.tileAt(c + 1, r + 1) === '.') img = art.groundTopR;
+            // pit lips: ground top next to a gap gets the rounded edge tile when the art provides one,
+            // unless something solid stands on it (a stair block over a rounded corner leaves a wedge of sky)
+            if (art.groundTopL && !this.isSolid(c, r - 1) && this.tileAt(c - 1, r) === '.' && this.tileAt(c - 1, r + 1) === '.') img = art.groundTopL;
+            else if (art.groundTopR && !this.isSolid(c, r - 1) && this.tileAt(c + 1, r) === '.' && this.tileAt(c + 1, r + 1) === '.') img = art.groundTopR;
             else img = tiles.ground();
             break;
           case 'G': img = castle ? tiles.castleBrick() : tiles.groundFill(); break;

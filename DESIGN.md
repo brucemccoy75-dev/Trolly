@@ -137,6 +137,8 @@ tests/             Playwright smoke tests, level validation
 - 2026-12-05: Moving platforms: marks `v` (elevator) and `h` (slider) in the level grid. Each is 3 tiles wide and 8 px tall and runs a triangle wave 2 tiles out and back at 0.5 px per frame, so the whole level breathes on one clock. Chase lands on one only when coming down onto its top edge, is carried with it while standing, and can jump off. He passes through from below. Stopping on an elevator to wait for it is the intended use of STOP in 1-2.
 - 2026-12-05: Level 1-3 is the treetops: grass-topped islands and pillars of varying height with 2- and 3-tile gaps, wooden ledges to climb, one slider across a 7-tile gap, one elevator up to a turret island, blobs on the wider pillars, the castle at the end.
 - 2026-12-05: Touch pills removed: the two screen halves are the controls, and the title screen says so in large text on each side. Keyboard users see the key names instead.
+- 2026-12-05: Turrets and lobbers never aim. A turret fires straight left along its own row every 2 s, a lobber tosses one fixed arc (about 4 tiles left) every 2.5 s, both on the level clock and only while on screen, so every shooter has one readable pattern.
+- 2026-12-05: Pit-lip ground tiles are only used when nothing solid stands on them; stair blocks over a pit edge get a square ground tile beneath.
 
 ## 7. Open questions
 
