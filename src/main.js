@@ -61,6 +61,26 @@ function setScene(name) {
   game.sceneTimer = 0;
   if (name === 'gameover' || name === 'clear') saveHi();
   if (name === 'title') audio.stopMusic();
+  devBar.classList.toggle('shown', name === 'title');
+}
+
+// Dev level select on the title: a button per level (and keys 1-4). Starts a fresh game on that level.
+const devBar = document.getElementById('dev');
+LEVELS.forEach((lv, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = lv.name;
+  b.addEventListener('pointerdown', (e) => e.stopPropagation());
+  b.addEventListener('click', () => { if (game.scene === 'title') { audio.unlock(); startGameAt(i); } });
+  devBar.appendChild(b);
+});
+devBar.classList.toggle('shown', game.scene === 'title');
+window.addEventListener('keydown', (e) => {
+  const n = /^Digit([1-9])$/.exec(e.code);
+  if (n && game.scene === 'title' && n[1] - 1 < LEVELS.length) startGameAt(n[1] - 1);
+});
+function startGameAt(index) {
+  game.score = 0; game.coins = 0; game.lives = K.START_LIVES;
+  startLevel(index);
 }
 
 function startLevel(index) {
@@ -70,10 +90,7 @@ function startLevel(index) {
   setScene('play');
   audio.startMusic();
 }
-function startGame() {
-  game.score = 0; game.coins = 0; game.lives = K.START_LIVES;
-  startLevel(0);
-}
+function startGame() { startGameAt(0); }
 function nextLevel() {
   if (game.levelIndex + 1 < LEVELS.length) startLevel(game.levelIndex + 1);
   else { saveLevel(0); setScene('title'); }
@@ -226,4 +243,4 @@ function frame(now) {
 loadTileArt().then(() => requestAnimationFrame(frame));
 
 // Exposed for tests and tuning from the console.
-window.AB = { game, K, startGame, startLevel, continueGame, setScene, LEVELS };
+window.AB = { game, K, startGame, startGameAt, startLevel, continueGame, setScene, LEVELS };

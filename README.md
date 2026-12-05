@@ -37,6 +37,10 @@ Deploys from `main` via `.github/workflows/pages.yml`. Once Pages is enabled
 
 https://brucemccoy75-dev.github.io/acceleration-brothers/ (after the repo rename)
 
+## Dev level select
+
+The title screen has a row of small buttons, one per level, at the bottom left; the number keys 1-4 do the same. Each starts a fresh game on that level.
+
 ## Continue
 
 On the game over screen, tap (Space) to retry the level you died on with fresh lives, or hold STOP (Shift) for a second to return to the title. The title remembers the last level reached and offers `HOLD LEFT: CONTINUE` for it; a plain tap starts a new game.
