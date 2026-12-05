@@ -709,7 +709,7 @@ export class World {
       let img;
       if (!p.onGround) img = f.jump || f.run1;
       else if (p.vx === 0) img = f.stand || f.run1;
-      else img = [f.run1, f.run2, f.run3][Math.floor(p.anim) % 3] || f.run1;
+      else { const run = [f.run1, f.run2, f.run3].filter(Boolean); img = run[Math.floor(p.anim) % run.length]; }
       const dx = Math.round(p.x + p.w / 2 - cam - img.width / 2);
       const dy = Math.round(p.y + p.h) - img.height;
       if (p.star > 0 && Math.floor(this.frame / 3) % 2) ctx.globalAlpha = 0.55;
