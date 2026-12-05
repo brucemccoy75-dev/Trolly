@@ -731,10 +731,12 @@ export class World {
       if (this.freeze === 1) { p.growAnim = 0; p.shrinkAnim = 0; }
     }
     // Image art, when loaded: frames are centred on the hitbox and may be wider than it.
-    const f = big ? art.chaseBig : art.chaseSmall;
-    if (f && !p.dead) {
+    // Death always uses the small sheet's die frame, as in the original: Chase shrinks back before he falls.
+    const f = p.dead ? art.chaseSmall : (big ? art.chaseBig : art.chaseSmall);
+    if (f && (!p.dead || f.die)) {
       let img;
-      if (!p.onGround) img = f.jump || f.run1;
+      if (p.dead) img = f.die;
+      else if (!p.onGround) img = f.jump || f.run1;
       else if (p.vx === 0) img = f.stand || f.run1;
       else { const run = [f.run1, f.run2, f.run3].filter(Boolean); img = run[Math.floor(p.anim) % run.length]; }
       const dx = Math.round(p.x + p.w / 2 - cam - img.width / 2);

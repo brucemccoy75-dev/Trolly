@@ -114,7 +114,7 @@ export const tiles = {
 // assets/tiles/pipe.png:   32x32: top row is the pipe rim (left, right tiles), bottom row is the body (left, right).
 export const art = { groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null, title: null, enemies: null };
 // assets/sprites/chase_big.png: 24x33 frames (one spare row so the bob frame never clips the hair) in a row: stand, run1, run2, jump, then optional run3.
-const CHASE_BIG_FRAMES = ['stand', 'run1', 'run2', 'jump', 'run3'];
+const CHASE_BIG_FRAMES = ['stand', 'run1', 'run2', 'jump', 'die', 'run3'];
 
 function sliceTile(img, col, row = 0) {
   const c = makeCanvas(TILE, TILE);

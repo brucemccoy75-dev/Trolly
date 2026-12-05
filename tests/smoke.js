@@ -48,9 +48,9 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
     for (let i = 0; i < 300; i++) { await raf(); if (w.player.big) break; }
     out.grow = w.player.big;
 
-    // fireball kills a turret (turret at col 108)
+    // fireball kills the walker at col 90 (the turret there now sits up on the bricks, out of fireball reach)
     AB.game.world.reset(); w = AB.game.world;
-    w.grow(); w.freeze = 0; w.player.fire = true; w.player.x = 100 * 16; w.camX = w.player.x - 80;
+    w.grow(); w.freeze = 0; w.player.fire = true; w.player.x = 82 * 16; w.camX = w.player.x - 80;
     for (let i = 0; i < 300; i++) { await raf(); if (w.enemies.some(e => e.knocked)) break; }
     out.fireKill = w.enemies.some(e => e.knocked);
 

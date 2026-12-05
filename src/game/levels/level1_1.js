@@ -64,17 +64,17 @@ const SEG = [
     '####..################',
     'GGGG..GGGGGGGGGGGGGGGG',
   ],
-  // 4: coins up high, bricks with hidden goodies, star block, a turret
+  // 4: coins up high, bricks with hidden goodies, star block; a turret perched on the bricks teaches bump-kills
   [
     '........................',
     '........................',
     '........................',
     '........................',
     '........................',
-    '......oooo..............',
+    '......oooo......s.......',
     '....BBBBBBB...B?BSB.....',
     '........................',
-    '..w.................s...',
+    '..w.....................',
     '########################',
     'GGGGGGGGGGGGGGGGGGGGGGGG',
   ],
