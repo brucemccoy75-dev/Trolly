@@ -250,6 +250,12 @@ export class World {
     const T = K.TILE, x = c * T, y = r * T;
     const p = this.player;
     const au = this.game.audio;
+    // A coin resting on a bumped block is knocked up and collected, as if Chase had run through it.
+    if ('?MSHB'.includes(t) && r > 0 && this.grid[r - 1][c] === 'o') {
+      this.grid[r - 1][c] = '.';
+      this.items.push({ kind: 'coinpop', x: x + 4, y: y - 24, vy: -4.5, t: 0, w: 8, h: 8, alive: true });
+      this.collectCoin(x + 4, y - 16);
+    }
     switch (t) {
       case '?':
         this.grid[r][c] = 'U';

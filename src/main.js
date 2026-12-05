@@ -110,11 +110,21 @@ function renderTitle() {
     drawTextShadow(ctx, 'ACCELERATION', 44, 36, '#fcfcfc', 2);
     drawTextShadow(ctx, 'BROTHERS', 100, 56, '#f8d800', 2);
   }
-  drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 106, '#fcfcfc');
-  if (Math.floor(game.sceneTimer / 30) % 2 === 0) {
-    drawTextCentered(ctx, touchDevice ? 'TAP TO START' : 'PRESS SPACE TO START', K.VIEW_W / 2, 120, '#fcfcfc');
+  if (touchDevice) {
+    // The whole left half is STOP and the whole right half is JUMP: say so, big, on each side.
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 100, K.VIEW_W, 40);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(K.VIEW_W / 2, 104, 1, 32);
+    drawTextCentered(ctx, 'HOLD HERE', K.VIEW_W / 4, 104, '#f8b800', 3);
+    drawTextCentered(ctx, 'TO STOP', K.VIEW_W / 4, 122, '#fcfcfc', 3);
+    drawTextCentered(ctx, 'TAP HERE', K.VIEW_W * 3 / 4, 104, '#f8b800', 3);
+    drawTextCentered(ctx, 'TO JUMP', K.VIEW_W * 3 / 4, 122, '#fcfcfc', 3);
+    drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 150, '#fcfcfc');
+    if (Math.floor(game.sceneTimer / 30) % 2 === 0) drawTextCentered(ctx, 'TAP TO START', K.VIEW_W / 2, 164, '#fce8a0');
+  } else {
+    drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 106, '#fcfcfc');
+    if (Math.floor(game.sceneTimer / 30) % 2 === 0) drawTextCentered(ctx, 'PRESS SPACE TO START', K.VIEW_W / 2, 120, '#fcfcfc');
+    drawTextCentered(ctx, 'SHIFT: STOP    SPACE: JUMP', K.VIEW_W / 2, 164, '#fce8a0');
   }
-  drawTextCentered(ctx, touchDevice ? 'HOLD LEFT: STOP    TAP RIGHT: JUMP' : 'SHIFT: STOP    SPACE: JUMP', K.VIEW_W / 2, 164, '#fce8a0');
 }
 
 // ---- play ----
