@@ -52,7 +52,9 @@ export class Input {
       return null;
     };
     const keys = new Set();
+    const typing = (e) => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
     window.addEventListener('keydown', (e) => {
+      if (typing(e)) return; // a text field (the high score name entry) owns the keyboard
       const w = keyMap(e.code);
       if (!w) return;
       e.preventDefault();
@@ -61,6 +63,7 @@ export class Input {
       press(w);
     });
     window.addEventListener('keyup', (e) => {
+      if (typing(e)) return;
       const w = keyMap(e.code);
       if (!w) return;
       keys.delete(e.code);

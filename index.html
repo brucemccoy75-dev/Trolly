@@ -6,17 +6,23 @@
   <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Super Acceleration Brothers</title>
+  <title>Super Claude Brothers</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="stage">
-    <canvas id="game" width="320" height="176" aria-label="Acceleration Brothers"></canvas>
+    <canvas id="game" width="320" height="176" aria-label="Super Claude Brothers"></canvas>
     <div id="touch" aria-hidden="true">
       <div class="zone" id="zone-stop"></div>
       <div class="zone" id="zone-jump"></div>
     </div>
     <button id="mute" type="button" aria-label="Toggle sound">♪</button>
+    <form id="name-entry" autocomplete="off" hidden>
+      <div class="banner">NEW HIGH SCORE!</div>
+      <label for="name-input">ENTER YOUR NAME</label>
+      <input id="name-input" type="text" maxlength="8" spellcheck="false" autocapitalize="characters" enterkeyhint="done">
+      <button type="submit">OK</button>
+    </form>
   </div>
   <div id="rotate">
     <div class="phone"></div>

@@ -201,6 +201,9 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
       for (let i = 0; i < 500; i++) { await raf(); w.shots.length = 0; if (AB.game.scene === 'clear') break; }
       out.keepClears = AB.game.scene === 'clear';
       AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
+      out.worldCompleteScreen = AB.game.scene === 'gameover' && AB.game.endTitle === 'WORLD 1 COMPLETE!' && !AB.game.canContinue;
+      if (!document.getElementById('name-entry').hidden) { document.getElementById('name-entry').requestSubmit(); await raf(); }
+      AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
       out.endsAtTitle = AB.game.scene === 'title';
     }
 
@@ -217,10 +220,27 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
     // ---- 1-2 has power-up blocks ----
     out.castleHasPowerups = AB.game.world.grid.reduce((n, row) => n + row.filter((t) => t === 'M').length, 0) >= 3;
 
-    // ---- continue: a lost game on 1-2 can be resumed there with fresh lives ----
-    AB.startLevel(1); AB.game.lives = 0; AB.game.world.kill('enemy');
+    // ---- high scores: a qualifying run opens the name entry; the name lands in the table; the table persists ----
+    localStorage.removeItem('ab.scores');
+    AB.game.scores = AB.loadScores();
+    AB.startLevel(1); AB.game.score = 4200; AB.game.lives = 0; AB.game.world.kill('enemy');
     for (let i = 0; i < 200; i++) { await raf(); if (AB.game.scene === 'gameover') break; }
-    out.gameOver = AB.game.scene === 'gameover';
+    const form = document.getElementById('name-entry');
+    out.nameEntryOpens = AB.game.scene === 'gameover' && !form.hidden;
+    // taps and keys do nothing while the form is open
+    AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
+    out.endWaitsForName = AB.game.scene === 'gameover';
+    document.getElementById('name-input').value = 'mom';
+    form.requestSubmit(); await raf();
+    out.nameRecorded = form.hidden && AB.game.scores[0] && AB.game.scores[0].name === 'MOM' && AB.game.scores[0].score === 4200 && AB.game.newRank === 0 && localStorage.getItem('ab.scores') === 'MOM 4200';
+    // a lower score below a full table does not qualify; a zero score never does
+    for (let i = 0; i < 9; i++) AB.recordScore('P' + i, 5000 + i);
+    out.tableCapsAtTen = AB.game.scores.length === 10 && !AB.qualifies(100) && !AB.qualifies(0) && AB.qualifies(4300);
+
+    // ---- continue: a lost game on 1-2 can be resumed there with fresh lives ----
+    AB.startLevel(1); AB.game.score = 0; AB.game.lives = 0; AB.game.world.kill('enemy');
+    for (let i = 0; i < 200; i++) { await raf(); if (AB.game.scene === 'gameover') break; }
+    out.gameOver = AB.game.scene === 'gameover' && form.hidden;
     AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
     out.continuesAt12 = AB.game.scene === 'play' && AB.game.world.level.name === '1-2' && AB.game.lives === 3;
     // ---- level select by tap: a tap on the fourth panel starts 1-4; the stomp-bounce rule is in the checker ----

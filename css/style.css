@@ -28,3 +28,20 @@ html, body {
 }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+
+/* high score name entry: a small form over the canvas, only while a new top-10 score is being named */
+#name-entry {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 18px;
+  background: rgba(0,0,0,0.88); border: 2px solid #f8d800; border-radius: 6px; color: #fcfcfc; z-index: 6;
+  font: 14px/1.2 ui-monospace, Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: 1px;
+}
+#name-entry[hidden] { display: none; }
+#name-entry .banner { color: #f8d800; font-weight: bold; }
+#name-entry input {
+  width: 9ch; font: inherit; text-align: center; text-transform: uppercase; padding: 6px; border: 2px solid #fcfcfc;
+  border-radius: 3px; background: #101010; color: #fcfcfc; outline: none;
+}
+#name-entry input:focus { border-color: #f8d800; }
+#name-entry button { font: inherit; padding: 6px 16px; background: #c84c0c; color: #fcfcfc; border: 0; border-radius: 3px; cursor: pointer; }
+

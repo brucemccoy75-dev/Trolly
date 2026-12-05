@@ -41,12 +41,66 @@ const game = {
   addLife() { this.lives++; },
   onDeath() {
     this.lives--;
-    if (this.lives < 0) { setScene('gameover'); audio.gameOver(); }
+    if (this.lives < 0) { endRun('GAME OVER', true); audio.gameOver(); }
     else { this.world.reset(); audio.startMusic(); }
   },
   onClear(bonus) { this.score += bonus; this.clearBonus = bonus; this.carry = { big: this.world.player.big, fire: this.world.player.fire }; setScene('clear'); },
 };
 try { game.hi = parseInt(localStorage.getItem('ab.hi') || '0', 10) || 0; } catch (e) { /* ignore */ }
+
+// ---- high score table: the top 10, kept on this device as plain text lines "NAME SCORE" ----
+const SCORES_MAX = 10;
+function loadScores() {
+  let text = '';
+  try { text = localStorage.getItem('ab.scores') || ''; } catch (e) { /* ignore */ }
+  return text.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
+    const i = line.lastIndexOf(' ');
+    return { name: line.slice(0, i).trim().slice(0, 8), score: parseInt(line.slice(i + 1), 10) || 0 };
+  }).filter((e) => e.name).sort((a, b) => b.score - a.score).slice(0, SCORES_MAX);
+}
+function saveScores() {
+  try { localStorage.setItem('ab.scores', game.scores.map((e) => e.name + ' ' + e.score).join('\n')); } catch (e) { /* ignore */ }
+}
+game.scores = loadScores();
+if (game.scores.length && game.scores[0].score > game.hi) game.hi = game.scores[0].score;
+function qualifies(score) { return score > 0 && (game.scores.length < SCORES_MAX || score > game.scores[SCORES_MAX - 1].score); }
+// Adds a score under a name and returns its rank (0-based), or -1 if it did not make the table.
+function recordScore(name, score) {
+  const entry = { name: (name || 'CHASE').toUpperCase().replace(/[^A-Z0-9 !?.-]/g, '').trim().slice(0, 8) || 'CHASE', score };
+  game.scores.push(entry);
+  game.scores.sort((a, b) => b.score - a.score);
+  game.scores = game.scores.slice(0, SCORES_MAX);
+  saveScores();
+  if (game.scores[0].score > game.hi) { game.hi = game.scores[0].score; try { localStorage.setItem('ab.hi', String(game.hi)); } catch (e) { /* ignore */ } }
+  return game.scores.indexOf(entry);
+}
+
+// The name entry form: shown over the game over screen when the run's score makes the table.
+const nameForm = document.getElementById('name-entry');
+const nameInput = document.getElementById('name-input');
+let nameEntryOpen = false;
+function openNameEntry() {
+  nameEntryOpen = true;
+  try { nameInput.value = localStorage.getItem('ab.name') || ''; } catch (e) { nameInput.value = ''; }
+  nameForm.hidden = false;
+  setTimeout(() => nameInput.focus(), 0);
+}
+nameForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!nameEntryOpen) return;
+  const rank = recordScore(nameInput.value, game.score);
+  game.newRank = rank;
+  try { localStorage.setItem('ab.name', nameInput.value.toUpperCase().slice(0, 8)); } catch (err) { /* ignore */ }
+  nameForm.hidden = true; nameEntryOpen = false; nameInput.blur();
+  game.sceneTimer = 0;
+});
+nameForm.addEventListener('pointerdown', (e) => e.stopPropagation());
+// The end screen: 'GAME OVER' after the last life, 'WORLD 1 COMPLETE!' after the last level.
+function endRun(title, canContinue) {
+  game.endTitle = title; game.canContinue = canContinue; game.newRank = -1;
+  setScene('gameover');
+  if (qualifies(game.score)) openNameEntry();
+}
 // The level the last run ended on, so a lost game can be continued from the title.
 let savedLevel = 0;
 try { savedLevel = Math.min(LEVELS.length - 1, parseInt(localStorage.getItem('ab.level') || '0', 10) || 0); } catch (e) { /* ignore */ }
@@ -89,7 +143,7 @@ function startLevel(index) {
 function startGame() { startGameAt(0); }
 function nextLevel() {
   if (game.levelIndex + 1 < LEVELS.length) startLevel(game.levelIndex + 1);
-  else { saveLevel(0); setScene('title'); }
+  else { saveLevel(0); endRun('WORLD 1 COMPLETE!', false); }
 }
 // Continue: fresh lives on the level the run ended on. Score and coins carry on, the high score is unaffected.
 function continueGame(index) {
@@ -194,7 +248,7 @@ function renderTitle() {
     ctx.fillStyle = '#c84c0c'; ctx.fillRect(28, 26, 264, 56);
     ctx.fillStyle = '#f8b800'; ctx.fillRect(30, 28, 260, 52);
     ctx.fillStyle = '#c84c0c'; ctx.fillRect(32, 30, 256, 48);
-    drawTextShadow(ctx, 'ACCELERATION', 44, 36, '#fcfcfc', 2);
+    drawTextShadow(ctx, 'SUPER CLAUDE', 44, 36, '#fcfcfc', 2);
     drawTextShadow(ctx, 'BROTHERS', 100, 56, '#f8d800', 2);
   }
   if (touchDevice) {
@@ -231,10 +285,15 @@ function renderPlay() {
 function updateEnd() {
   game.sceneTimer++;
   if (game.scene === 'gameover') {
-    // tap: continue on this level with fresh lives; hold STOP for a second: back to the title
+    if (nameEntryOpen) { input.consumeAnyPress(); input.consumeJumpPress(); input.consumeTap(); game.sceneTimer = 0; return; }
+    // tap: continue on this level with fresh lives (or back to the title after the world); hold STOP for a second: title
     holdFrames = input.stop ? holdFrames + 1 : 0;
-    if (game.sceneTimer > 90 && holdFrames >= 45) { holdFrames = 0; input.consumeAnyPress(); input.consumeJumpPress(); setScene('title'); return; }
-    if (game.sceneTimer > 90 && !input.stop && input.consumeAnyPress()) { input.consumeJumpPress(); continueGame(game.levelIndex); return; }
+    if (game.sceneTimer > 60 && holdFrames >= 45) { holdFrames = 0; input.consumeAnyPress(); input.consumeJumpPress(); setScene('title'); return; }
+    if (game.sceneTimer > 60 && !input.stop && input.consumeAnyPress()) {
+      input.consumeJumpPress();
+      if (game.canContinue) continueGame(game.levelIndex); else setScene('title');
+      return;
+    }
     input.consumeAnyPress(); input.consumeJumpPress();
     return;
   }
@@ -244,13 +303,31 @@ function updateEnd() {
 }
 function renderGameOver() {
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, K.VIEW_W, K.VIEW_H);
-  drawTextCentered(ctx, 'GAME OVER', K.VIEW_W / 2, 60, '#fcfcfc', 2);
-  drawTextCentered(ctx, 'SCORE ' + pad(game.score, 6), K.VIEW_W / 2, 90, '#fcfcfc');
-  drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 100, '#f8d800');
-  if (game.sceneTimer > 90) {
-    const blink = Math.floor(game.sceneTimer / 30) % 2 === 0;
-    drawTextCentered(ctx, (touchDevice ? 'TAP' : 'SPACE') + ': CONTINUE AT ' + LEVELS[game.levelIndex].name, K.VIEW_W / 2, 124, blink ? '#fce8a0' : '#fcfcfc');
-    drawTextCentered(ctx, (touchDevice ? 'HOLD LEFT' : 'HOLD SHIFT') + ': TITLE', K.VIEW_W / 2, 136, '#a0a0a0');
+  const blink = Math.floor(game.sceneTimer / 30) % 2 === 0;
+  drawTextCentered(ctx, game.endTitle || 'GAME OVER', K.VIEW_W / 2, 10, game.canContinue ? '#fcfcfc' : '#f8d800', 2);
+  // left: this run
+  const lx = 24;
+  drawText(ctx, 'SCORE ' + pad(game.score, 6), lx, 44, '#fcfcfc');
+  drawText(ctx, 'HI    ' + pad(game.hi, 6), lx, 56, '#f8d800');
+  if (game.newRank >= 0 && blink) drawText(ctx, 'NEW HIGH SCORE!', lx, 72, '#fce8a0');
+  else if (nameEntryOpen && blink) drawText(ctx, 'NEW HIGH SCORE!', lx, 72, '#fce8a0');
+  if (!nameEntryOpen && game.sceneTimer > 60) {
+    const go = game.canContinue ? 'CONTINUE AT ' + LEVELS[game.levelIndex].name : 'TITLE';
+    drawText(ctx, (touchDevice ? 'TAP: ' : 'SPACE: ') + go, lx, 130, blink ? '#fce8a0' : '#fcfcfc');
+    if (game.canContinue) drawText(ctx, (touchDevice ? 'HOLD LEFT' : 'HOLD SHIFT') + ': TITLE', lx, 142, '#a0a0a0');
+  }
+  // right: the table
+  const tx = 176;
+  drawText(ctx, 'TOP 10', tx + 20, 44, '#f8d800');
+  ctx.fillStyle = '#3c3c3c'; ctx.fillRect(tx, 52, 120, 1);
+  for (let i = 0; i < SCORES_MAX; i++) {
+    const e = game.scores[i];
+    const y = 58 + i * 10;
+    const mine = i === game.newRank;
+    const color = mine ? (blink ? '#f8d800' : '#fcfcfc') : (e ? '#fcfcfc' : '#505050');
+    drawText(ctx, String(i + 1).padStart(2, ' '), tx, y, color);
+    drawText(ctx, e ? e.name.padEnd(8, ' ') : '--------', tx + 14, y, color);
+    drawText(ctx, e ? pad(e.score, 6) : '------', tx + 52, y, color);
   }
 }
 function renderStarBanner() {
@@ -301,4 +378,4 @@ function frame(now) {
 loadTileArt().then(() => requestAnimationFrame(frame));
 
 // Exposed for tests and tuning from the console.
-window.AB = { game, K, startGame, startGameAt, startLevel, continueGame, setScene, LEVELS };
+window.AB = { game, K, startGame, startGameAt, startLevel, continueGame, setScene, LEVELS, recordScore, qualifies, loadScores, endRun };

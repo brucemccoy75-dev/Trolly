@@ -1,4 +1,4 @@
-# Acceleration Brothers
+# Super Claude Brothers
 
 A mobile-first, NES-styled auto-running platformer. Chase never stops running; you have two
 controls: **STOP** (hold the left half of the screen) and **JUMP** (tap the right half).
@@ -40,6 +40,10 @@ https://brucemccoy75-dev.github.io/acceleration-brothers/ (after the repo rename
 ## Level select
 
 After the title comes a level select screen with one big panel per level: tap a panel, or move the cursor with STOP and start with JUMP, or press the level's number. It will grow into the tutorial screen. Each panel starts a fresh game on that level. Finishing a level carries Chase's power state (grown, fire) into the next one; a death restarts small.
+
+## High scores
+
+The game over screen (and the world-complete screen) shows a top-10 table. A run that makes the table opens a small name box (up to 8 characters) before the screen can be dismissed. The table is kept on the device in the browser's storage as plain text lines, `NAME SCORE`, under the key `ab.scores`; everyone playing on the same phone or computer shares it, and each device keeps its own.
 
 ## Continue
 

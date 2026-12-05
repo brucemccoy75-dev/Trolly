@@ -1,4 +1,4 @@
-# Acceleration Brothers — Design Plan
+# Super Claude Brothers — Design Plan
 
 Status: **draft, pre-implementation**. Nothing below is built yet. Open questions are at the end.
 
@@ -239,4 +239,11 @@ something to run through, and 1-3 gained three more power-up blocks.
 ### Castle seat and fireworks
 The castle image's bottom rows are its ragged footing; it is drawn 3 px into the ground so it sits on the grass.
 Entering it sets off fireworks over the towers during the clear fanfare.
+
+### High score table
+A top-10 table with names, shown on the game over and world-complete screens, with a name box for a run
+that makes it. The site is static (GitHub Pages cannot write a file), so the table lives in the browser's
+storage as plain text lines, `NAME SCORE`: one list per device, shared by everyone who plays on it. A shared
+list across devices would need a small service; it is left for later. The name box is an HTML form over the
+canvas, because typing on a phone wants the real keyboard, and the game's own keys are ignored while it is open.
 
