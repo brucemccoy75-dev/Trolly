@@ -121,9 +121,9 @@ function renderTitle() {
   }
   ctx.drawImage(sprite(Math.floor(game.sceneTimer / 8) % 2 ? A.BLOB.walk1 : A.BLOB.walk2, A.PAL_BLOB), 230, 8 * K.TILE);
 
-  drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 102, '#fcfcfc');
+  drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 106, '#fcfcfc');
   if (Math.floor(game.sceneTimer / 30) % 2 === 0) {
-    drawTextCentered(ctx, input.touched ? 'TAP TO START' : 'PRESS SPACE TO START', K.VIEW_W / 2, 114, '#fcfcfc');
+    drawTextCentered(ctx, input.touched ? 'TAP TO START' : 'PRESS SPACE TO START', K.VIEW_W / 2, 118, '#fcfcfc');
   }
   drawTextCentered(ctx, 'HOLD LEFT: STOP    TAP RIGHT: JUMP', K.VIEW_W / 2, 160, '#fce8a0');
   drawTextCentered(ctx, 'KEYS: SHIFT STOP   SPACE JUMP', K.VIEW_W / 2, 168, '#fce8a0');
