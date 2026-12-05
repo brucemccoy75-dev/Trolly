@@ -3,7 +3,7 @@ import { Input } from './engine/input.js';
 import { Audio } from './engine/audio.js';
 import { drawText, drawTextCentered, drawTextShadow, pad, sprite } from './engine/gfx.js';
 import { World } from './game/world.js';
-import { drawHud } from './game/hud.js';
+import { drawHud, drawDebug } from './game/hud.js';
 import level1_1 from './game/levels/level1_1.js';
 import * as A from './art/sprites.js';
 import { tiles, hillSprite, cloudSprite, bushSprite, castleSprite } from './art/tiles.js';
@@ -33,6 +33,8 @@ const game = {
   score: 0, coins: 0, lives: K.START_LIVES, hi: 0,
   sceneTimer: 0,
   world: null,
+  debug: true, // position stamp on screen while we tune levels; press D to toggle
+
   addScore(n) { this.score += n; },
   addCoin() { this.coins++; if (this.coins >= K.COINS_PER_LIFE) { this.coins -= K.COINS_PER_LIFE; this.addLife(); audio.oneUp(); } },
   addLife() { this.lives++; },
@@ -73,6 +75,7 @@ muteBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 const unlock = () => { audio.unlock(); };
 window.addEventListener('pointerdown', unlock, { passive: true });
 window.addEventListener('keydown', unlock);
+window.addEventListener('keydown', (e) => { if (e.code === 'KeyD') game.debug = !game.debug; });
 
 // ---- title scene ----
 const title = { camX: 0, anim: 0 };
@@ -121,6 +124,7 @@ function updatePlay() { game.world.update(input); }
 function renderPlay() {
   game.world.render(ctx);
   drawHud(ctx, game, game.world);
+  if (game.debug) drawDebug(ctx, game.world);
   const p = game.world.player;
   if (p.dead && p.deadReason === 'timeout') drawTextCentered(ctx, 'OUT OF STOP TIME', K.VIEW_W / 2, 80, '#f83800');
 }

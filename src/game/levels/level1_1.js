@@ -66,10 +66,10 @@ const SEG = [
   [
     '........................',
     '........................',
-    '......oooo..............',
-    '....BBBBBBB.............',
     '........................',
-    '..............B?BSB.....',
+    '........................',
+    '......oooo..............',
+    '....BBBBBBB...B?BSB.....',
     '........................',
     '........................',
     '..w.................s...',
@@ -170,6 +170,7 @@ const { rows, starts } = join(SEG);
 export default {
   name: '1-1',
   rows,
+  segmentStarts: starts,
   startCol: 2,
   // Run speed in px/frame by column; applies from that column onward.
   speedZones: [

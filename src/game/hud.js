@@ -30,6 +30,17 @@ export function drawHud(ctx, game, world) {
   drawTextShadow(ctx, chevrons, 232, y + 7, speed > 1.8 ? '#f8b800' : '#fcfcfc');
 }
 
+// Dev position stamp: segment, column and pixel x of Chase, so a screenshot says where in the map you are.
+export function drawDebug(ctx, world) {
+  const p = world.player;
+  const col = Math.floor((p.x + p.w / 2) / K.TILE);
+  const starts = world.level.segmentStarts || [0];
+  let seg = 0;
+  for (let i = 0; i < starts.length; i++) if (starts[i] <= col) seg = i;
+  const txt = 'SEG ' + seg + ' COL ' + col + ' X ' + Math.round(p.x) + ' Y ' + Math.round(p.y);
+  drawTextShadow(ctx, txt, 4, K.VIEW_H - 7, '#fce8a0');
+}
+
 export function drawBanner(ctx, lines, color = '#fcfcfc') {
   const h = lines.length * 10 + 10;
   const y0 = Math.round(K.VIEW_H / 2 - h / 2);

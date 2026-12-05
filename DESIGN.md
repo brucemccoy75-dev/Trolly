@@ -122,7 +122,9 @@ tests/             Playwright smoke tests, level validation
 - 2026-12-05: Feel target: tense, but not Flappy Bird tense. Speeds tuned by playtesting.
 - 2026-12-05: Scoring: classic points + coins, 100 coins = 1-up, local high score.
 - 2026-12-05: Repo to be renamed to acceleration-brothers (owner does it in GitHub settings).
-- 2026-12-05: Art: owner is supplying an asset sheet; usability to be assessed before implementation starts.
+- 2026-12-05: Art: original hand-drawn pixel art for now. Sprite Fusion (paid credits) assessed as an optional polish route.
+- 2026-12-05: Rule: any obstacle must be clearable from a standstill, because Chase cannot build momentum when pressed against a wall. Standing jump raised to clear 3 tiles (JUMP_VY_BASE 5.0).
+- 2026-12-05: Dev aid: on-screen position stamp (segment, column, x, y) shown during play; D toggles it.
 
 ## 7. Open questions
 
