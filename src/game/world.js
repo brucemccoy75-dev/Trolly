@@ -396,13 +396,13 @@ export class World {
         e.vy = Math.min(K.MAX_FALL, e.vy + K.GRAVITY);
         this.moveAndCollide(e);
         // Fixed patterns on the level clock, never aimed: a turret fires straight left along its own row every
-        // 2 seconds; a lobber tosses the same arc (about 4 tiles to the left) every 2.5 seconds. Only while on screen.
+        // 3 seconds; a lobber tosses the same arc (about 4 tiles to the left) every 3.5 seconds. Only while on screen.
         const onScreen = e.x + e.w > this.camX && e.x < this.camX + K.VIEW_W;
         if (onScreen && e.onGround) {
-          if (e.type === 'turret' && this.frame % 120 === 0) {
-            this.shots.push({ kind: 'shot', x: e.x - 6, y: e.y + 3, w: 8, h: 8, vx: -1.7, vy: 0, alive: true });
+          if (e.type === 'turret' && this.frame % 180 === 0) {
+            this.shots.push({ kind: 'shot', x: e.x - 6, y: e.y + 3, w: 8, h: 8, vx: -1.4, vy: 0, alive: true });
             this.game.audio.fireball();
-          } else if (e.type === 'lobber' && this.frame % 150 === 0) {
+          } else if (e.type === 'lobber' && this.frame % 210 === 0) {
             this.shots.push({ kind: 'lob', x: e.x + 4, y: e.y - 4, w: 8, h: 8, vx: -1.3, vy: -3.4, alive: true });
             this.game.audio.fireball();
           }

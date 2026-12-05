@@ -47,6 +47,10 @@ const game = {
   onClear(bonus) { this.score += bonus; this.clearBonus = bonus; setScene('clear'); },
 };
 try { game.hi = parseInt(localStorage.getItem('ab.hi') || '0', 10) || 0; } catch (e) { /* ignore */ }
+// The level the last run ended on, so a lost game can be continued from the title.
+let savedLevel = 0;
+try { savedLevel = Math.min(LEVELS.length - 1, parseInt(localStorage.getItem('ab.level') || '0', 10) || 0); } catch (e) { /* ignore */ }
+function saveLevel(index) { savedLevel = index; try { localStorage.setItem('ab.level', String(index)); } catch (e) { /* ignore */ } }
 
 function saveHi() {
   if (game.score > game.hi) { game.hi = game.score; try { localStorage.setItem('ab.hi', String(game.hi)); } catch (e) { /* ignore */ } }
@@ -61,6 +65,7 @@ function setScene(name) {
 
 function startLevel(index) {
   game.levelIndex = index;
+  saveLevel(index);
   game.world = new World(LEVELS[index], game);
   setScene('play');
   audio.startMusic();
@@ -71,7 +76,12 @@ function startGame() {
 }
 function nextLevel() {
   if (game.levelIndex + 1 < LEVELS.length) startLevel(game.levelIndex + 1);
-  else setScene('title');
+  else { saveLevel(0); setScene('title'); }
+}
+// Continue: fresh lives on the level the run ended on. Score and coins carry on, the high score is unaffected.
+function continueGame(index) {
+  game.lives = K.START_LIVES;
+  startLevel(index);
 }
 
 // mute button
@@ -89,9 +99,12 @@ window.addEventListener('keydown', (e) => { if (e.code === 'KeyD') game.debug = 
 // ---- title scene ----
 // Touch devices get touch wording; keyboards get keys. Decided once from the pointer type.
 const touchDevice = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+let holdFrames = 0; // STOP held on a menu screen: a one second hold picks the second option
 function updateTitle() {
   game.sceneTimer++;
-  if (game.sceneTimer > 20 && input.consumeAnyPress()) { input.consumeJumpPress(); startGame(); }
+  holdFrames = input.stop ? holdFrames + 1 : 0;
+  if (savedLevel > 0 && holdFrames >= 45) { holdFrames = 0; input.consumeAnyPress(); input.consumeJumpPress(); game.score = 0; game.coins = 0; continueGame(savedLevel); return; }
+  if (game.sceneTimer > 20 && !input.stop && input.consumeAnyPress()) { input.consumeJumpPress(); startGame(); }
   else input.consumeJumpPress();
 }
 function renderTitle() {
@@ -128,10 +141,14 @@ function renderTitle() {
     drawTextCentered(ctx, 'TAP HERE', K.VIEW_W * 3 / 4, 104, '#f8b800', 3);
     drawTextCentered(ctx, 'TO JUMP', K.VIEW_W * 3 / 4, 122, '#fcfcfc', 3);
     drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 150, '#fcfcfc');
-    if (Math.floor(game.sceneTimer / 30) % 2 === 0) drawTextCentered(ctx, 'TAP TO START', K.VIEW_W / 2, 164, '#fce8a0');
+    const blink = Math.floor(game.sceneTimer / 30) % 2 === 0;
+    if (savedLevel > 0) drawTextCentered(ctx, 'TAP: NEW GAME   HOLD LEFT: CONTINUE ' + LEVELS[savedLevel].name, K.VIEW_W / 2, 164, blink ? '#fce8a0' : '#fcfcfc');
+    else if (blink) drawTextCentered(ctx, 'TAP TO START', K.VIEW_W / 2, 164, '#fce8a0');
   } else {
     drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 106, '#fcfcfc');
-    if (Math.floor(game.sceneTimer / 30) % 2 === 0) drawTextCentered(ctx, 'PRESS SPACE TO START', K.VIEW_W / 2, 120, '#fcfcfc');
+    const blink = Math.floor(game.sceneTimer / 30) % 2 === 0;
+    if (savedLevel > 0) drawTextCentered(ctx, 'SPACE: NEW GAME   HOLD SHIFT: CONTINUE ' + LEVELS[savedLevel].name, K.VIEW_W / 2, 120, blink ? '#fce8a0' : '#fcfcfc');
+    else if (blink) drawTextCentered(ctx, 'PRESS SPACE TO START', K.VIEW_W / 2, 120, '#fcfcfc');
     drawTextCentered(ctx, 'SHIFT: STOP    SPACE: JUMP', K.VIEW_W / 2, 164, '#fce8a0');
   }
 }
@@ -149,7 +166,15 @@ function renderPlay() {
 // ---- end scenes ----
 function updateEnd() {
   game.sceneTimer++;
-  if (game.sceneTimer > 90 && input.consumeAnyPress()) { if (game.scene === 'clear') nextLevel(); else setScene('title'); }
+  if (game.scene === 'gameover') {
+    // tap: continue on this level with fresh lives; hold STOP for a second: back to the title
+    holdFrames = input.stop ? holdFrames + 1 : 0;
+    if (game.sceneTimer > 90 && holdFrames >= 45) { holdFrames = 0; input.consumeAnyPress(); input.consumeJumpPress(); setScene('title'); return; }
+    if (game.sceneTimer > 90 && !input.stop && input.consumeAnyPress()) { input.consumeJumpPress(); continueGame(game.levelIndex); return; }
+    input.consumeAnyPress(); input.consumeJumpPress();
+    return;
+  }
+  if (game.sceneTimer > 90 && input.consumeAnyPress()) nextLevel();
   else input.consumeAnyPress();
   input.consumeJumpPress();
 }
@@ -158,7 +183,11 @@ function renderGameOver() {
   drawTextCentered(ctx, 'GAME OVER', K.VIEW_W / 2, 60, '#fcfcfc', 2);
   drawTextCentered(ctx, 'SCORE ' + pad(game.score, 6), K.VIEW_W / 2, 90, '#fcfcfc');
   drawTextCentered(ctx, 'HI ' + pad(game.hi, 6), K.VIEW_W / 2, 100, '#f8d800');
-  if (game.sceneTimer > 90 && Math.floor(game.sceneTimer / 30) % 2 === 0) drawTextCentered(ctx, 'TAP TO CONTINUE', K.VIEW_W / 2, 130, '#fcfcfc');
+  if (game.sceneTimer > 90) {
+    const blink = Math.floor(game.sceneTimer / 30) % 2 === 0;
+    drawTextCentered(ctx, (touchDevice ? 'TAP' : 'SPACE') + ': CONTINUE AT ' + LEVELS[game.levelIndex].name, K.VIEW_W / 2, 124, blink ? '#fce8a0' : '#fcfcfc');
+    drawTextCentered(ctx, (touchDevice ? 'HOLD LEFT' : 'HOLD SHIFT') + ': TITLE', K.VIEW_W / 2, 136, '#a0a0a0');
+  }
 }
 function renderClear() {
   game.world.render(ctx);
@@ -197,4 +226,4 @@ function frame(now) {
 loadTileArt().then(() => requestAnimationFrame(frame));
 
 // Exposed for tests and tuning from the console.
-window.AB = { game, K, startGame, startLevel, setScene, LEVELS };
+window.AB = { game, K, startGame, startLevel, continueGame, setScene, LEVELS };

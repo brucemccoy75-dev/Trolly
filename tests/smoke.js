@@ -112,6 +112,13 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
     out.treetopsClears = AB.game.scene === 'clear';
     AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
     out.endsAtTitle = AB.game.scene === 'title';
+
+    // ---- continue: a lost game on 1-2 can be resumed there with fresh lives ----
+    AB.startLevel(1); AB.game.lives = 0; AB.game.world.kill('enemy');
+    for (let i = 0; i < 200; i++) { await raf(); if (AB.game.scene === 'gameover') break; }
+    out.gameOver = AB.game.scene === 'gameover';
+    AB.game.sceneTimer = 100; down('Space'); await raf(); up('Space'); await raf();
+    out.continuesAt12 = AB.game.scene === 'play' && AB.game.world.level.name === '1-2' && AB.game.lives === 3;
     return out;
   });
   await browser.close();

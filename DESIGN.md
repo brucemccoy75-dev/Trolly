@@ -143,3 +143,16 @@ tests/             Playwright smoke tests, level validation
 ## 7. Open questions
 
 - Asset sheet: format, tile size, palette, which sprites it covers (Chase small/grown/fire, enemies, tiles, blocks, castle, UI).
+
+### Continue from the level you died on
+Game over no longer throws the run away. A tap (Space) on the game over screen restarts the level the
+run ended on with a fresh set of lives; score and coins carry on, so the high score is still earned
+honestly over one run. Holding STOP (Shift) for a second returns to the title. The level is also
+remembered in localStorage (`ab.level`), so the title offers "HOLD LEFT: CONTINUE 1-2" after a lost
+game; a plain tap is always a new game from 1-1, and finishing 1-3 clears the saved level.
+
+### Shooters slowed again
+Even on a fixed pattern the cannon rhythm was too tight to read while stopping and jumping. Turrets now
+fire every 3 s (was 2) at 1.4 px/frame (was 1.7); lobbers every 3.5 s (was 2.5). The patterns are
+unchanged otherwise, so a shot is still something you can wait out with STOP.
+
