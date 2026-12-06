@@ -117,9 +117,13 @@ function setScene(name) {
   if (name === 'title') audio.stopMusic();
 }
 
+// Level select is parked until the levels are tuned: the title starts 1-1 directly, and the number keys only
+// pick a level with debug on (press D). Flip LEVEL_SELECT to bring the screen back.
+const LEVEL_SELECT = false;
 // Number keys start a level straight from the title or the level select.
 window.addEventListener('keydown', (e) => {
   const n = /^Digit([1-9])$/.exec(e.code);
+  if (!LEVEL_SELECT && !game.debug) return;
   if (n && (game.scene === 'title' || game.scene === 'select') && n[1] - 1 < LEVELS.length) startGameAt(n[1] - 1);
 });
 function startGameAt(index) {
@@ -170,8 +174,10 @@ let holdFrames = 0; // STOP held on a menu screen: a one second hold picks the s
 function updateTitle() {
   game.sceneTimer++;
   input.consumeTap();
-  if (game.sceneTimer > 20 && input.consumeAnyPress()) { input.consumeJumpPress(); selectCursor = savedLevel; setScene('select'); }
-  else input.consumeJumpPress();
+  if (game.sceneTimer > 20 && input.consumeAnyPress()) {
+    input.consumeJumpPress();
+    if (LEVEL_SELECT) { selectCursor = savedLevel; setScene('select'); } else startGameAt(0);
+  } else input.consumeJumpPress();
 }
 
 // Level select (the future tutorial screen): one big panel per level. Tap a panel, or move the cursor with

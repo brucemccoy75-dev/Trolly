@@ -11,12 +11,10 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await page.goto(URL, { waitUntil: 'load' });
   await page.waitForTimeout(500);
-  // title -> level select -> 1-1
+  // title -> 1-1 (the level select screen is parked; the scene still exists and is tested by setScene below)
   await page.keyboard.press('Space');
   await page.waitForTimeout(300);
-  const selectShown = await page.evaluate(() => AB.game.scene === 'select');
-  await page.keyboard.press('Space');
-  await page.waitForTimeout(300);
+  const selectShown = await page.evaluate(() => AB.game.scene !== 'select');
 
   const res = await page.evaluate(async (selectShown) => {
     const raf = () => new Promise(r => requestAnimationFrame(r));
@@ -24,7 +22,7 @@ const URL = process.env.AB_URL || 'http://localhost:8765/';
     const up = (code) => window.dispatchEvent(new KeyboardEvent('keyup', { code }));
     const out = {};
     let w = AB.game.world;
-    out.selectScreen = selectShown && AB.game.scene === 'play' && w.level.name === '1-1';
+    out.titleStarts11 = selectShown && AB.game.scene === 'play' && w.level.name === '1-1';
     for (let i = 0; i < 30; i++) await raf();
     out.runs = w.player.x > 40 && w.player.vx > 0;
     down('ShiftLeft'); for (let i = 0; i < 30; i++) await raf();

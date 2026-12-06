@@ -219,6 +219,10 @@ The title now leads to a level select screen (one panel per level, tappable, wit
 number keys). It replaces the title's hold-to-continue and the small dev buttons, which were too easy to
 miss on a phone, and it is the home of the tutorial later.
 
+**Parked (Dec 2026):** players should meet the levels in order while they are being tuned, so the screen is
+off behind the `LEVEL_SELECT` flag and the title starts 1-1. Number keys still pick a level with debug on,
+and the game-over Continue still returns to the level that ended the run.
+
 ### Enemies never sit before a death gap
 A stomp bounces Chase forward about 2.5 tiles with no second jump available, so an enemy placed just before
 a pit turned a clean kill into a death (the turret on the 1-3 tree island, walkers on narrow pillars). The
