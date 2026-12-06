@@ -867,7 +867,9 @@ export class World {
     for (const e of this.enemies) this.renderEnemy(ctx, e, cam);
     for (const d of this.dragons) {
       if (d.x + 32 < cam || d.x - 4 > cam + K.VIEW_W) continue;
-      ctx.drawImage(sprite(d.mouth > 0 ? A.DRAGON_OPEN : A.DRAGON, A.PAL_DRAGON[d.variant]), Math.round(d.x - 2 - cam), Math.round(d.y - DRAGON_H));
+      const D = art.dragon && art.dragon[d.variant % art.dragon.length];
+      if (D) ctx.drawImage(d.mouth > 0 ? D.open : D.closed, Math.round(d.x - cam), Math.round(d.y - 32));
+      else ctx.drawImage(sprite(d.mouth > 0 ? A.DRAGON_OPEN : A.DRAGON, A.PAL_DRAGON[d.variant]), Math.round(d.x - 2 - cam), Math.round(d.y - DRAGON_H));
     }
     const flameFrame = A.FLAME[Math.floor(this.frame / 4) % 2];
     for (const s of this.shots) {

@@ -225,7 +225,7 @@ function renderSelect() {
     if (lv.name === '1-1') { const cs = castleSprite(), ch = 30, cw = Math.round(cs.width * ch / cs.height); ctx.drawImage(cs, x + (PANEL_W - cw) / 2, groundY - ch, cw, ch); }
     if (lv.name === '1-2') ctx.drawImage(sprite(A.TURRET, A.PAL_LOBBER), x + 24, groundY - 16);
     if (lv.name === '1-3') { const h = hillSprite(1); const hh = 24, hw = Math.round(h.width * hh / h.height); ctx.drawImage(h, x + (PANEL_W - hw) / 2, groundY - hh, hw, hh); }
-    if (lv.name === '1-4') ctx.drawImage(sprite(A.DRAGON, A.PAL_DRAGON[2]), x + 16, groundY - 30);
+    if (lv.name === '1-4') { if (art.dragon) ctx.drawImage(art.dragon[2].closed, x + 18, groundY - 32); else ctx.drawImage(sprite(A.DRAGON, A.PAL_DRAGON[2]), x + 16, groundY - 30); }
     drawTextCentered(ctx, lv.name, x + PANEL_W / 2, y + 8, '#fcfcfc', 2);
     drawTextCentered(ctx, LEVEL_BLURB[lv.name] || '', x + PANEL_W / 2, y + 26, '#f8d800');
     if (i === savedLevel && savedLevel > 0) drawTextCentered(ctx, 'LAST', x + PANEL_W / 2, y + PANEL_H - 10, '#fce8a0');

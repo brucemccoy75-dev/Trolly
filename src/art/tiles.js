@@ -112,7 +112,7 @@ export const tiles = {
 // assets/tiles/ground.png: 64x16 strip: ground top, ground fill, top-left pit lip, top-right pit lip.
 // assets/tiles/blocks.png: 80x16 strip: brick, ? block frame A, ? block frame B, used block, hard block.
 // assets/tiles/pipe.png:   32x32: top row is the pipe rim (left, right tiles), bottom row is the body (left, right).
-export const art = { powerups: null, groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null, title: null, enemies: null, hills: null, bushes: null, clouds: null };
+export const art = { dragon: null, powerups: null, groundTopL: null, groundTopR: null, chaseBig: null, chaseSmall: null, coin: null, castle: null, title: null, enemies: null, hills: null, bushes: null, clouds: null };
 // assets/sprites/chase_big.png: 24x33 frames (one spare row so the bob frame never clips the hair) in a row: stand, run1, run2, jump, then optional run3.
 const CHASE_BIG_FRAMES = ['stand', 'run1', 'run2', 'jump', 'die', 'run3'];
 
@@ -147,11 +147,12 @@ export async function loadTileArt(base = 'assets/tiles/') {
     tiles.used = () => used;
     tiles.hard = () => hard;
   }
-  const [chaseBig, chaseSmall, coin, castle, titlePlate, enemies, powerups] = await Promise.all([
+  const [chaseBig, chaseSmall, coin, castle, titlePlate, enemies, powerups, dragon] = await Promise.all([
     loadImage('assets/sprites/chase_big.png'), loadImage('assets/sprites/chase_small.png'),
     loadImage('assets/sprites/coin.png'), loadImage('assets/sprites/castle.png'), loadImage('assets/sprites/title.png'),
     loadImage('assets/sprites/enemies.png'),
     loadImage('assets/sprites/powerups.png'),
+    loadImage('assets/sprites/dragon.png'),
   ]);
   // Background pieces: drawn at their native size, except hills, which are doubled so they loom like the original's.
   const [cloud, bush, hill1, hill2] = await Promise.all(['bg_cloud', 'bg_bush', 'bg_hill1', 'bg_hill2'].map((n) => loadImage(`assets/sprites/${n}.png`)));
@@ -192,6 +193,17 @@ export async function loadTileArt(base = 'assets/tiles/') {
   if (powerups) {
     const f = cutFrames(powerups, 16, powerups.height);
     if (f.length >= 4) art.powerups = { sprout: f[0], bud: f[1], star: f[2], oneup: f[3] };
+  }
+  // dragon.png: 28x32 frames facing left, two per row (mouth closed, mouth open), one row per colour variant in
+  // PAL_DRAGON order (green, purple, red). The sprite fills the two-tile tunnel exactly.
+  if (dragon) {
+    const rows = Math.floor(dragon.height / 32), out = [];
+    for (let v = 0; v < rows; v++) {
+      const c = makeCanvas(28, 32), g = c.getContext('2d'); g.drawImage(dragon, 0, v * 32, 28, 32, 0, 0, 28, 32);
+      const o = makeCanvas(28, 32), h = o.getContext('2d'); h.drawImage(dragon, 28, v * 32, 28, 32, 0, 0, 28, 32);
+      out.push({ closed: c, open: o });
+    }
+    if (out.length) art.dragon = out;
   }
   if (pipe) {
     const tl = sliceTile(pipe, 0, 0), tr = sliceTile(pipe, 1, 0), bl = sliceTile(pipe, 0, 1), br = sliceTile(pipe, 1, 1);

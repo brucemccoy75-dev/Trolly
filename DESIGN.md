@@ -211,8 +211,13 @@ small Chase cannot jump the shaft, so that design left no way into the bottom tu
 is streaming down the tunnel long before the room, each room entry gets a roar, and a few coins line each
 tunnel. The off-screen dragon marker at the right edge names its tunnel.
 
-**Dragon art** is procedural for now (three colour variants, closed and open-mouth frames) and is swapped for
-image art like the enemies when it arrives.
+**Dragon art** arrived as a generated sprite sheet (red, two frames: mouth closed and open, flame baked in).
+The pipeline keys the magenta, cuts the baked flame off the open frame (the game breathes its own), and
+resamples each frame to 28x32 with feature-preserving bins: a bin goes white if a fifth of it is white (eye,
+teeth), black if two fifths is outline, else the majority colour. 32 px tall is the most a two-tile tunnel
+allows, so the horns touch the ceiling. The green and purple rooms are palette swaps of the red frame baked
+into `assets/sprites/dragon.png` (one row per variant, in PAL_DRAGON order). The procedural dragon stays as
+the fallback when the image fails to load.
 
 ### Level select screen
 The title now leads to a level select screen (one panel per level, tappable, with a keyboard cursor and
